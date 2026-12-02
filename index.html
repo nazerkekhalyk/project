@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="kk">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="KinoBilet — кинотеатр билеттерін онлайн брондау жүйесінің оқу жобасы."><title>KinoBilet — Онлайн кино билеттері</title><link rel="stylesheet" href="style.css"><script defer src="labs.js"></script><script defer src="app.js"></script></head>
+<body>
+<header><nav class="wrap" aria-label="Негізгі мәзір"><a class="brand" href="#"><span aria-hidden="true">▣</span> Kino<b>Bilet</b></a><div class="navlinks"><a href="#films">Афиша</a><a href="#project">Жоба құжаттары</a></div><button class="outline" id="tickets">Менің билеттерім</button></nav></header>
+<main class="wrap">
+<section class="hero"><div class="hero-copy"><p class="label">АПТАНЫҢ ФИЛЬМІ</p><h1>Дюна<br><em>Екінші бөлім</em></h1><p class="hero-meta">Фантастика <span>·</span> 2 сағ 46 мин <span>·</span> 16+</p><p class="intro">Арракис шөлінде Пол Атрейдес өз халқының тағдырын шешетін күреске аттанады.</p><button class="primary" data-film="dune">Сеанс таңдау <span aria-hidden="true">→</span></button></div></section>
+<section id="films" class="schedule" aria-labelledby="film-title"><div class="section-title"><div><p class="label">КИНОТЕАТР КЕСТЕСІ</p><h2 id="film-title">Афиша</h2></div><span class="muted">Қызылорда · KinoBilet Cinema</span></div><div class="filters"><div id="dates" aria-label="Сеанс күні"></div><label><span class="sr-only">Жанр</span><select id="genre"><option value="">Барлық жанрлар</option><option>Фантастика</option><option>Шытырман оқиға</option></select></label></div><div class="films" id="film-grid"></div></section>
+<section id="project" aria-labelledby="project-title"><p class="label">IT-ЖОБАЛАРДЫ БАСҚАРУ</p><h2 id="project-title">Жоба құжаттары</h2><p class="muted">Кинотеатр билеттерін онлайн брондау жүйесі · 15 зертханалық жұмыс</p><div id="labs"></div></section>
+</main><footer class="wrap"><a class="brand" href="#">Kino<b>Bilet</b></a><p>Оқу жобасы · Брондаулар осы браузерде сақталады. Төлем алынбайды.</p><a href="#films">Афишаға оралу ↑</a></footer>
+<dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><h2 id="modal-title"></h2><button id="close" class="outline" aria-label="Жабу">✕</button></div><div id="modal-body"></div></dialog>
+</body></html>
