@@ -10,7 +10,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=69d7088">
-  <script defer src="labs.js"></script>
   <script defer src="config.js"></script>
   <script defer src="app.js?v=631229d"></script>
 </head>
@@ -19,7 +18,7 @@
   <header>
     <nav class="wrap" aria-label="Негізгі мәзір">
       <a class="brand" href="#home" aria-label="KinoBilet басты беті"><span class="brand-mark" aria-hidden="true">K</span> Kino<b>Bilet</b></a>
-      <div class="navlinks"><a href="#films">Афиша</a><a href="#about">Қалай жұмыс істейді</a><a href="#project">Жоба туралы</a></div>
+      <div class="navlinks"><a href="#films">Афиша</a><a href="#about">Қалай жұмыс істейді</a></div>
       <button class="outline" id="account" type="button" hidden>Кіру</button>
       <button class="outline ticket-nav" id="tickets"><span aria-hidden="true">▤</span> Менің билеттерім</button>
     </nav>
@@ -35,9 +34,9 @@
       <div class="films" id="film-grid" aria-live="polite"></div>
     </section>
     <section id="about" class="how-section" aria-labelledby="how-title"><div><p class="label">ҮШ ҚАДАМ</p><h2 id="how-title">Билет алу оңай</h2><p class="muted">Киноға баруды жоспарлау үшін керектің бәрі бір жерде.</p></div><div class="steps"><article><span>01</span><h3>Фильмді таңдаңыз</h3><p>Афишадан жанры мен сеанс уақытын қараңыз.</p></article><article><span>02</span><h3>Орынды белгілеңіз</h3><p>Зал сызбасынан өзіңізге ыңғайлы орындарды таңдаңыз.</p></article><article><span>03</span><h3>Броньды аяқтаңыз</h3><p>Сынақ режімін аяқтаған соң билет коды кабинетте сақталады.</p></article></div></section>
-    <section id="project" class="project-section" aria-labelledby="project-title"><div class="project-heading"><div><p class="label">АЖ-45 · ХАЛЫҚ НАЗЕРКЕ</p><h2 id="project-title">Оқу жобасы туралы</h2></div><span class="project-chip">14 зертханалық жұмыс</span></div><p class="muted">KinoBilet — кино билеттерін онлайн брондау тақырыбындағы IT жобаларды басқару жұмысы. Төменде зертханаларда әзірленген талаптар, жоспарлар мен шешімдер берілген.</p><details class="project-details"><summary>Зертханалық жұмыстарды ашу <span>↓</span></summary><div id="labs"></div></details></section>
+
   </main>
-  <footer class="wrap"><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">K</span> Kino<b>Bilet</b></a><p>Оқу жобасының интерактивті нұсқасы · Қазақстан</p><a href="#home">Жоғарыға ↑</a></footer>
+  <footer class="wrap"><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">K</span> Kino<b>Bilet</b></a><p>Қазақстан киноафишасы · KinoBilet</p><a href="#home">Жоғарыға ↑</a></footer>
   <aside class="demo-note" role="note"><span aria-hidden="true">ⓘ</span> Оқу демосы: киноафиша тексерілген күні көрсетілген; бронь браузерде сақталады, төлем алынбайды.</aside>
   <dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><h2 id="modal-title"></h2><button id="close" class="outline close-button" aria-label="Терезені жабу">✕</button></div><div id="modal-body"></div></dialog>
 </body>
