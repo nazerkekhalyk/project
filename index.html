@@ -1,12 +1,41 @@
 <!doctype html>
 <html lang="kk">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="KinoBilet — кинотеатр билеттерін онлайн брондау жүйесінің оқу жобасы."><title>KinoBilet — Онлайн кино билеттері</title><link rel="stylesheet" href="style.css"><script defer src="labs.js"></script><script defer src="app.js"></script></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101113">
+  <meta name="description" content="Қызылордадағы KinoBilet афишасынан фильм мен сеансты таңдап, орындарды онлайн брондаңыз.">
+  <title>KinoBilet — Қызылорда киноафишасы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="labs.js"></script>
+  <script defer src="app.js"></script>
+</head>
 <body>
-<header><nav class="wrap" aria-label="Негізгі мәзір"><a class="brand" href="#"><span aria-hidden="true">▣</span> Kino<b>Bilet</b></a><div class="navlinks"><a href="#films">Афиша</a><a href="#project">Жоба құжаттары</a></div><button class="outline" id="tickets">Менің билеттерім</button></nav></header>
-<main class="wrap">
-<section class="hero"><div class="hero-copy"><p class="label">АПТАНЫҢ ФИЛЬМІ</p><h1>Дюна<br><em>Екінші бөлім</em></h1><p class="hero-meta">Фантастика <span>·</span> 2 сағ 46 мин <span>·</span> 16+</p><p class="intro">Арракис шөлінде Пол Атрейдес өз халқының тағдырын шешетін күреске аттанады.</p><button class="primary" data-film="dune">Сеанс таңдау <span aria-hidden="true">→</span></button></div></section>
-<section id="films" class="schedule" aria-labelledby="film-title"><div class="section-title"><div><p class="label">КИНОТЕАТР КЕСТЕСІ</p><h2 id="film-title">Афиша</h2></div><span class="muted">Қызылорда · KinoBilet Cinema</span></div><div class="filters"><div id="dates" aria-label="Сеанс күні"></div><label><span class="sr-only">Жанр</span><select id="genre"><option value="">Барлық жанрлар</option><option>Фантастика</option><option>Шытырман оқиға</option></select></label></div><div class="films" id="film-grid"></div></section>
-<section id="project" aria-labelledby="project-title"><p class="label">IT-ЖОБАЛАРДЫ БАСҚАРУ</p><h2 id="project-title">Жоба құжаттары</h2><p class="muted">Кинотеатр билеттерін онлайн брондау жүйесі · 15 зертханалық жұмыс</p><div id="labs"></div></section>
-</main><footer class="wrap"><a class="brand" href="#">Kino<b>Bilet</b></a><p>Оқу жобасы · Брондаулар осы браузерде сақталады. Төлем алынбайды.</p><a href="#films">Афишаға оралу ↑</a></footer>
-<dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><h2 id="modal-title"></h2><button id="close" class="outline" aria-label="Жабу">✕</button></div><div id="modal-body"></div></dialog>
-</body></html>
+  <a class="skip-link" href="#films">Негізгі мазмұнға өту</a>
+  <header>
+    <nav class="wrap" aria-label="Негізгі мәзір">
+      <a class="brand" href="#home" aria-label="KinoBilet басты беті"><span class="brand-mark" aria-hidden="true">K</span> Kino<b>Bilet</b></a>
+      <div class="navlinks"><a href="#films">Афиша</a><a href="#about">Қалай жұмыс істейді</a><a href="#project">Жоба туралы</a></div>
+      <button class="outline ticket-nav" id="tickets"><span aria-hidden="true">▤</span> Менің билеттерім</button>
+    </nav>
+  </header>
+  <main id="home" class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy"><p class="label"><span class="live-dot"></span> ҚЫЗЫЛОРДА · БҮГІНГІ АФИША</p><h1 id="hero-title">Кино кеші<br><em>осы жерден басталады</em></h1><p class="hero-meta">Таңдаулы фильмдер <span>·</span> Ыңғайлы сеанстар <span>·</span> Өз орныңыз</p><p class="intro">Фильмді таңдаңыз, залдағы орныңызды белгілеңіз. Бронь кодын осы браузерден кез келген уақытта ашыңыз.</p><a class="primary hero-cta" href="#films">Афишаны көру <span aria-hidden="true">→</span></a><div class="hero-foot"><span>◷ 10 минутқа дейін орын ұстау</span><span>⌖ KinoBilet Cinema, Қызылорда</span></div></div>
+    </section>
+    <section id="films" class="schedule" aria-labelledby="film-title">
+      <div class="section-title"><div><p class="label">БҮГІНГІ БАҒДАРЛАМА</p><h2 id="film-title">Афиша</h2></div><span class="cinema-chip"><span aria-hidden="true">⌖</span> Қызылорда · KinoBilet Cinema</span></div>
+      <div class="filters"><div id="dates" role="group" aria-label="Сеанс күнін таңдаңыз"></div><label class="filter-select"><span class="sr-only">Фильм жанрын сүзу</span><select id="genre"><option value="">Барлық жанр</option><option>Фантастика</option><option>Шытырман оқиға</option></select></label></div>
+      <div class="films" id="film-grid" aria-live="polite"></div>
+    </section>
+    <section id="about" class="how-section" aria-labelledby="how-title"><div><p class="label">ҮШ ҚАДАМ</p><h2 id="how-title">Билет алу оңай</h2><p class="muted">Киноға баруды жоспарлау үшін керектің бәрі бір жерде.</p></div><div class="steps"><article><span>01</span><h3>Фильмді таңдаңыз</h3><p>Афишадан жанры мен сеанс уақытын қараңыз.</p></article><article><span>02</span><h3>Орынды белгілеңіз</h3><p>Зал сызбасынан өзіңізге ыңғайлы орындарды таңдаңыз.</p></article><article><span>03</span><h3>Броньды аяқтаңыз</h3><p>Сынақ режімін аяқтаған соң билет коды кабинетте сақталады.</p></article></div></section>
+    <section id="project" class="project-section" aria-labelledby="project-title"><div class="project-heading"><div><p class="label">АЖ-45 · ХАЛЫҚ НАЗЕРКЕ</p><h2 id="project-title">Оқу жобасы туралы</h2></div><span class="project-chip">14 зертханалық жұмыс</span></div><p class="muted">KinoBilet — кино билеттерін онлайн брондау тақырыбындағы IT жобаларды басқару жұмысы. Төменде зертханаларда әзірленген талаптар, жоспарлар мен шешімдер берілген.</p><details class="project-details"><summary>Зертханалық жұмыстарды ашу <span>↓</span></summary><div id="labs"></div></details></section>
+  </main>
+  <footer class="wrap"><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">K</span> Kino<b>Bilet</b></a><p>Оқу жобасының интерактивті нұсқасы · Қызылорда</p><a href="#home">Жоғарыға ↑</a></footer>
+  <aside class="demo-note" role="note"><span aria-hidden="true">ⓘ</span> Оқу демосы: бронь осы браузерде сақталады. Нақты төлем де, ортақ сервердегі бронь да қосылмаған.</aside>
+  <dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><h2 id="modal-title"></h2><button id="close" class="outline close-button" aria-label="Терезені жабу">✕</button></div><div id="modal-body"></div></dialog>
+</body>
+</html>
