@@ -75,6 +75,8 @@ const $ = id => document.getElementById(id);
 const storageKey = 'kinobilet.bookings.v3';
 const legacyKey = 'kinobilet.bookings.v1';
 const modal = $('modal');
+const apiBase = (window.KINOBILET_CONFIG?.apiBase||'').replace(/\/$/,'');
+let sessionUser = null;
 function todayKey(offset=0) {
   const local = new Date(Date.now() + 5*3600000 + offset*86400000);
   return local.toISOString().slice(0,10);
@@ -221,6 +223,7 @@ function qrSvg(text){
 }
 function showTickets(newCode) {
   booking=null;$('modal').classList.remove('checkout-modal');showModal('Менің билеттерім');const body=$('modal-body');body.replaceChildren();
+  if(apiBase&&sessionUser){body.innerHTML='<p class="muted">Билеттер серверден жүктеліп жатыр…</p>';apiRequest('/api/tickets').then(tickets=>{body.replaceChildren();if(!tickets.length){body.innerHTML='<p class="empty">Аккаунтта билет әзірге жоқ.</p>';return;}for(const t of tickets){const card=document.createElement('article');card.className='ticket';const title=document.createElement('h3');title.textContent=t.title_kk;const details=document.createElement('p');details.textContent=new Intl.DateTimeFormat('kk-KZ',{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.starts_at))+' · '+t.cinema+' · '+t.hall;const seatsLine=document.createElement('p');seatsLine.textContent='Орындар: '+t.seats.join(', ');const price=document.createElement('p');price.textContent=money(t.total_kzt)+' · '+t.public_code;const qr=document.createElement('div');qr.className='ticket-qr';qr.innerHTML=qrSvg(t.public_code);const action=document.createElement('button');action.className='outline';action.textContent=t.status==='refund_requested'?'Қайтару сұранысы жіберілді':'Қайтаруды сұрау';action.disabled=t.status==='refund_requested';action.onclick=async()=>{action.disabled=true;try{await apiRequest('/api/refunds/'+encodeURIComponent(t.public_code),{method:'POST'});action.textContent='Қайтару сұранысы жіберілді';}catch(error){action.disabled=false;alert(error.message);}};card.append(title,details,seatsLine,price,qr,action);body.append(card);}}).catch(error=>{body.innerHTML='<p class="status">'+error.message+'</p>';});return;}
   try {
     const tickets=readState().tickets.slice().reverse();
     if(newCode){const p=document.createElement('p');p.className='status';p.textContent='Төлем сәтті аяқталды · билет коды '+newCode+' · оқу демосы';body.append(p);}
@@ -228,8 +231,31 @@ function showTickets(newCode) {
     for(const t of tickets){const filmTitle=t.filmTitle||Object.values(cities).flatMap(c=>c.films).find(f=>f.id===t.filmId)?.title;if(!filmTitle)continue;const card=document.createElement('article');card.className='ticket';const title=document.createElement('h3');title.textContent=filmTitle;const details=document.createElement('p');details.textContent=(cities[t.city]?.label||'')+' · '+dateLabel(t.day)+' · '+t.time+' · '+(t.venue||'')+' · '+(t.hall||'Зал 1');const seatsLine=document.createElement('p');seatsLine.textContent='Орындар: '+t.seats.join(', ');const types=document.createElement('p');types.textContent=t.seatTypes?t.seats.map(s=>s+' — '+(ticketTypes[t.seatTypes[s]]?.label||'Билет')).join(' · '):t.seats.join(', ');const qr=document.createElement('div');qr.className='ticket-qr';qr.innerHTML=qrSvg(t.code);const code=document.createElement('p');code.className='ticket-code';code.textContent='Билет коды · '+t.code;const price=document.createElement('p');price.textContent=money(t.total)+' · сынақ төлемі';const cancel=document.createElement('button');cancel.className='outline';cancel.textContent='Билетті жою';cancel.addEventListener('click',async()=>{cancel.disabled=true;try{await changeState(s=>{s.tickets=s.tickets.filter(x=>x.code!==t.code);});showTickets();}catch{cancel.disabled=false;}});card.append(title,details,seatsLine,types,qr,code,price,cancel);body.append(card);}
   }catch{body.textContent='Билеттерді осы браузерден оқу мүмкін болмады.';}
 }
+async function apiRequest(path, options={}) {
+  const response=await fetch(apiBase+path,{...options,credentials:'include',headers:{'Content-Type':'application/json',...(options.headers||{})}});
+  const data=response.status===204?null:await response.json().catch(()=>null);
+  if(!response.ok) throw new Error(data?.error||'Сервермен байланыс болмады.');
+  return data;
+}
+function renderAccountButton(){const button=$('account');if(button)button.textContent=sessionUser?sessionUser.name:'Кіру';}
+function accountForm(mode='login'){
+  const register=mode==='register';
+  showModal(register?'Тіркелу':'Аккаунтқа кіру');
+  $('modal-body').innerHTML='<form id="account-form" class="account-form">'+(register?'<label>Атыңыз<input name="name" autocomplete="name" required minlength="2" maxlength="80"></label>':'')+'<label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Құпиясөз<input name="password" type="password" autocomplete="'+(register?'new-password':'current-password')+'" required minlength="10" maxlength="128"></label><button class="primary" type="submit">'+(register?'Тіркелу':'Кіру')+'</button><p id="account-status" class="status" role="status"></p><button class="text-button" type="button" id="account-switch">'+(register?'Аккаунт бар ма? Кіру':'Аккаунт жоқ па? Тіркелу')+'</button></form>';
+  $('account-switch').onclick=()=>accountForm(register?'login':'register');
+  $('account-form').onsubmit=async event=>{event.preventDefault();const status=$('account-status');const form=new FormData(event.currentTarget);const payload=Object.fromEntries(form.entries());status.textContent='';try{const data=await apiRequest('/api/auth/'+(register?'register':'login'),{method:'POST',body:JSON.stringify(payload)});sessionUser=data.user;renderAccountButton();showAccount();}catch(error){status.textContent=error.message;}};
+}
+function showAccount(){
+  if(!apiBase){showModal('Аккаунт');$('modal-body').innerHTML='<p class="account-notice">Аккаунт ашу үшін жобаның API серверін жариялау қажет. Қазір GitHub Pages нұсқасы жергілікті демо режимінде.</p>';return;}
+  if(!sessionUser){accountForm('login');return;}
+  showModal('Аккаунтым');$('modal-body').innerHTML='<p><strong>'+sessionUser.name+'</strong></p><p class="muted">'+sessionUser.email+'</p><p class="muted small-note">Аккаунт арқылы тапсырыстар осы сервердегі профиліңізге байланысады.</p><button class="outline" id="logout">Аккаунттан шығу</button>';
+  $('logout').onclick=async()=>{try{await apiRequest('/api/auth/logout',{method:'POST'});}catch{}sessionUser=null;renderAccountButton();showAccount();};
+}
+async function restoreAccount(){if(!apiBase)return;try{const data=await apiRequest('/api/auth/me');sessionUser=data.user;renderAccountButton();}catch{sessionUser=null;renderAccountButton();}}
+
 $('close').onclick=async()=>{if(booking?.holdId){const leave=window.confirm('Тапсырыстан шығып, таңдалған орындарды босатасыз ба?');if(!leave)return;await releaseHold();}modal.close();};
 $('tickets').onclick=()=>showTickets();
+$('account').onclick=showAccount;
 $('city').onchange=()=>{activeCity=$('city').value;localStorage.setItem('kinobilet.city',activeCity);updateCity();};
 $('cinema').onchange=()=>{activeCinema=$('cinema').value;updateCity();};
 $('locate-me').onclick=()=>detectCity(true);
@@ -259,4 +285,4 @@ document.addEventListener('click',e=>{
   if(button.id==='release-hold')releaseHold();
 });
 window.addEventListener('storage',e=>{if(e.key!==storageKey||!modal.open||pending)return;if(booking&&!booking.holdId){booking.selected.clear();renderBooking();}else if(!booking)showTickets();});
-renderDates();$('city').value=activeCity in cities?activeCity:'astana';updateCity();detectCity(false);
+renderDates();$('city').value=activeCity in cities?activeCity:'astana';updateCity();detectCity(false);restoreAccount();
