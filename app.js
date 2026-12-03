@@ -175,14 +175,44 @@ async function createHold() {
 function renderPayment(hold) {
   $('modal').classList.add('checkout-modal');
   $('modal-title').textContent='Тапсырысты төлеу';
-  $('modal-body').innerHTML='<div class="checkout-layout"><section class="checkout-summary"><p class="label">ТАПСЫРЫС</p><div class="order-film"><div class="order-poster poster--'+booking.film.id+'">'+booking.film.title+'</div><div><h3>'+booking.film.title+'</h3><p>'+dateLabel(hold.day)+' · '+hold.time+'</p><p>'+hold.venue+' · '+hold.hall+'</p><p>'+hold.seats.length+' билет · орын '+hold.seats.join(', ')+'</p></div></div><div class="order-lines">'+hold.seats.map(s=>'<p class="order-line-price" data-base="'+Math.round(booking.basePrice*ticketTypes[hold.seatTypes[s]].factor)+'"><span>'+s+' · '+ticketTypes[hold.seatTypes[s]].label+'</span><strong>'+money(Math.round(booking.basePrice*ticketTypes[hold.seatTypes[s]].factor))+'</strong></p>').join('')+'<p class="order-total"><span>Барлығы</span><strong>'+money(hold.total)+'</strong></p></div><p class="muted small-note">Тапсырысқа уақыт шектеуі жоқ. Таңдаған орындар төлем аяқталғанша сақталады.</p></section><section class="checkout-options"><p class="label">ТӨЛЕМ ӘДІСІ</p><label class="payment-method selected"><input type="radio" name="paymethod" value="card" checked><span class="pay-icon">▰</span><span><strong>Банк картасымен төлеу</strong><small>Visa · Mastercard · Kaspi</small></span></label><label class="payment-method"><input type="radio" name="paymethod" value="apple"><span class="pay-icon">●</span><span><strong>Apple Pay</strong><small>Демо режимі</small></span></label><label class="payment-method"><input type="radio" name="paymethod" value="google"><span class="pay-icon">G</span><span><strong>Google Pay</strong><small>Демо режимі</small></span></label><div class="bonus-note">🎁 Промокод KINO10 сынақ режимінде 10% жеңілдік береді.</div><div class="promo-row"><input id="promo" type="text" placeholder="Промокод" aria-label="Промокод"><button class="outline" id="apply-promo" type="button">Қолдану</button></div><p id="promo-status" class="muted"></p><label class="email-option"><input type="checkbox" id="send-email"><span>Билетті email-ге жіберу <small>(демода жіберілмейді)</small></span></label><input id="ticket-email" type="email" placeholder="Электрондық пошта" class="email-input" hidden><p class="demo-payment-note">ОҚУ ДЕМОСЫ · банкке сұрау жіберілмейді және ақша алынбайды.</p><button class="primary pay-button" id="pay-demo">'+money(hold.total)+' · Төлемді растау</button><button class="text-button" id="release-hold">Тапсырыстан бас тарту</button><p class="status" id="status" role="status"></p></section></div>';
-  $('modal-body').querySelectorAll('input[name="paymethod"]').forEach(input=>input.addEventListener('change',()=>{$('modal-body').querySelectorAll('.payment-method').forEach(row=>row.classList.toggle('selected',row.querySelector('input').checked));}));
+  $('modal-body').innerHTML='<div class="checkout-layout"><section class="checkout-summary"><p class="label">ТАПСЫРЫС</p><div class="order-film"><div class="order-poster poster--'+booking.film.id+'">'+booking.film.title+'</div><div><h3>'+booking.film.title+'</h3><p>'+dateLabel(hold.day)+' · '+hold.time+'</p><p>'+hold.venue+' · '+hold.hall+'</p><p>'+hold.seats.length+' билет · орын '+hold.seats.join(', ')+'</p></div></div><div class="order-lines">'+hold.seats.map(s=>'<p class="order-line-price" data-base="'+Math.round(booking.basePrice*ticketTypes[hold.seatTypes[s]].factor)+'"><span>'+s+' · '+ticketTypes[hold.seatTypes[s]].label+'</span><strong>'+money(Math.round(booking.basePrice*ticketTypes[hold.seatTypes[s]].factor))+'</strong></p>').join('')+'<p class="order-total"><span>Барлығы</span><strong>'+money(hold.total)+'</strong></p></div><p class="muted small-note">Таңдаған орындар тапсырыстан бас тартқанша сақталады.</p></section><section class="checkout-options"><p class="label">ТӨЛЕМ ӘДІСІ</p><label class="payment-method selected"><input type="radio" name="paymethod" value="card" checked><span class="pay-icon">▰</span><span><strong>Банк картасы</strong><small>Visa · Mastercard</small></span></label><label class="payment-method"><input type="radio" name="paymethod" value="kaspi"><span class="pay-icon">K</span><span><strong>Kaspi QR</strong><small>Демо нұсқа</small></span></label><label class="payment-method"><input type="radio" name="paymethod" value="apple"><span class="pay-icon">●</span><span><strong>Apple Pay</strong><small>Демо нұсқа</small></span></label><label class="payment-method"><input type="radio" name="paymethod" value="google"><span class="pay-icon">G</span><span><strong>Google Pay</strong><small>Демо нұсқа</small></span></label><div id="payment-details" class="payment-details"></div><div class="bonus-note">🎁 KINO10 промокоды демода 10% жеңілдік береді.</div><div class="promo-row"><input id="promo" type="text" placeholder="Промокод" aria-label="Промокод"><button class="outline" id="apply-promo" type="button">Қолдану</button></div><p id="promo-status" class="muted"></p><label class="email-option"><input type="checkbox" id="send-email"><span>Билетті email-ге жіберу <small>(демода жіберілмейді)</small></span></label><input id="ticket-email" type="email" placeholder="Электрондық пошта" class="email-input" hidden><p class="demo-payment-note">ОҚУ ДЕМОСЫ · нақты ақша алынбайды. Карта деректері серверге жіберілмейді және сақталмайды. Тек сынақ деректерін енгізіңіз.</p><button class="primary pay-button" id="pay-demo">'+money(hold.total)+' · Демо төлемді жалғастыру</button><button class="text-button" id="release-hold">Тапсырыстан бас тарту</button><p class="status" id="status" role="status"></p></section></div>';
+  $('modal-body').querySelectorAll('input[name="paymethod"]').forEach(input=>input.addEventListener('change',()=>{
+    $('modal-body').querySelectorAll('.payment-method').forEach(row=>row.classList.toggle('selected',row.querySelector('input').checked));
+    renderPaymentDetails(hold);
+  }));
   $('send-email').onchange=()=>{$('ticket-email').hidden=!$('send-email').checked;};
-  $('apply-promo').onclick=()=>{const promo=$('promo').value.trim().toUpperCase();const valid=promo==='KINO10';$('promo-status').textContent=valid?'KINO10 промокоды қолданылды · 10% демо жеңілдік.':'Промокод табылмады. Сынақ коды: KINO10';booking.holdTotal=valid?Math.round(booking.originalTotal*.9):booking.originalTotal;hold.total=booking.holdTotal;hold.promo=valid?'KINO10':'';$('modal-body').querySelector('.order-total strong').textContent=money(hold.total);$('pay-demo').textContent=money(hold.total)+' · Төлемді растау';$('modal-body').querySelectorAll('.order-line-price').forEach(row=>{row.querySelector('strong').textContent=money(valid?Math.round(Number(row.dataset.base)*.9):Number(row.dataset.base));});};
+  $('apply-promo').onclick=()=>{const promo=$('promo').value.trim().toUpperCase();const valid=promo==='KINO10';$('promo-status').textContent=valid?'KINO10 промокоды қолданылды · 10% демо жеңілдік.':'Промокод табылмады. Сынақ коды: KINO10';booking.holdTotal=valid?Math.round(booking.originalTotal*.9):booking.originalTotal;hold.total=booking.holdTotal;hold.promo=valid?'KINO10':'';$('modal-body').querySelector('.order-total strong').textContent=money(hold.total);$('pay-demo').textContent=money(hold.total)+' · Демо төлемді жалғастыру';$('modal-body').querySelectorAll('.order-line-price').forEach(row=>{row.querySelector('strong').textContent=money(valid?Math.round(Number(row.dataset.base)*.9):Number(row.dataset.base));});};
+  renderPaymentDetails(hold);
+}
+function renderPaymentDetails(hold){
+  const target=$('payment-details');if(!target)return;
+  const method=$('modal-body').querySelector('input[name="paymethod"]:checked')?.value||'card';
+  if(method==='card')target.innerHTML='<div class="card-form"><label>Карта нөмірі<input id="demo-card-number" inputmode="numeric" autocomplete="off" maxlength="19" placeholder="0000 0000 0000 0000"></label><div class="card-form-row"><label>Жарамдылық мерзімі<input id="demo-card-expiry" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="АА/ЖЖ"></label><label>CVV<input id="demo-card-cvv" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="•••"></label></div><label>Карта иесінің аты<input id="demo-card-name" autocomplete="off" maxlength="60" placeholder="АТЫ ЖӨНІ"></label><p class="muted payment-hint">Бұл өрістер тек демонстрация үшін. Нақты карта деректерін жазбаңыз.</p></div>';
+  else if(method==='kaspi'){const ref=hold.id.replaceAll('-','').slice(0,12).toUpperCase();target.innerHTML='<div class="wallet-demo"><strong>Kaspi QR демо терезесі</strong><div class="ticket-qr demo-pay-qr">'+qrSvg(ref)+'</div><p>Бұл QR төлем қабылдамайды. «Демо төлемді жалғастыру» батырмасы нәтижені сынайды.</p></div>';}
+  else target.innerHTML='<div class="wallet-demo"><strong>'+(method==='apple'?'Apple Pay':'Google Pay')+' · демо</strong><p>Төлем әмияны шақырылмайды. Келесі батырма тек оқу жобасындағы төлем қадамын көрсетеді.</p></div>';
+}
+async function startDemoPayment(){
+  if(pending||!booking?.holdId)return;
+  const method=$('modal-body').querySelector('input[name="paymethod"]:checked')?.value||'card';
+  if(method==='card'){
+    const digits=$('demo-card-number')?.value.replace(/\D/g,'')||'';
+    const expiry=$('demo-card-expiry')?.value.trim()||'';
+    const cvv=$('demo-card-cvv')?.value.trim()||'';
+    const name=$('demo-card-name')?.value.trim()||'';
+    const status=$('status');
+    if(!/^\d{16}$/.test(digits)){status.textContent='Карта нөміріне 16 сынақ цифрын енгізіңіз.';$('demo-card-number')?.focus();return;}
+    if(!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)){status.textContent='Мерзімді АА/ЖЖ үлгісінде енгізіңіз.';$('demo-card-expiry')?.focus();return;}
+    const [month,year]=expiry.split('/').map(Number);const now=new Date();if(year<now.getFullYear()%100||(year===now.getFullYear()%100&&month<now.getMonth()+1)){status.textContent='Картаның мерзімі өтіп кеткен.';$('demo-card-expiry')?.focus();return;}
+    if(!/^\d{3,4}$/.test(cvv)){status.textContent='CVV өрісіне 3 немесе 4 сынақ цифрын енгізіңіз.';$('demo-card-cvv')?.focus();return;}
+    if(name.length<3){status.textContent='Карта иесінің аты-жөнін енгізіңіз.';$('demo-card-name')?.focus();return;}
+  }
+  pending=true;const button=$('pay-demo');button.disabled=true;button.textContent='Демо төлем тексеріліп жатыр…';$('status').textContent='Сынақ нәтижесі дайындалуда. Банкке сұрау жіберілмейді.';
+  await new Promise(resolve=>setTimeout(resolve,900));
+  await finishDemoPayment();
 }
 async function finishDemoPayment() {
-  if(pending||!booking?.holdId)return;
-  const b=booking;pending=true;const button=$('pay-demo');if(button)button.disabled=true;
+  if(!booking?.holdId)return;
+  const b=booking;const button=$('pay-demo');if(button)button.disabled=true;
   try {
     let issued;
     await changeState(state=>{
@@ -192,7 +222,7 @@ async function finishDemoPayment() {
       issued={code:crypto.randomUUID().slice(0,8).toUpperCase(),...hold,filmTitle:b.film.title,hall:b.hall||'Зал 1',total:b.holdTotal||hold.total,paymentMethod:$('modal-body').querySelector('input[name="paymethod"]:checked')?.value||'card',paidAt:Date.now(),status:'Оқу демосында төлем расталды'};
       state.holds=state.holds.filter(h=>h.id!==hold.id);state.tickets.push(issued);
     });
-    booking=null;showTickets(issued.code);
+    booking=null;showDemoPaymentSuccess(issued);
   } catch(e) {
     if($('status'))$('status').textContent=e.message==='expired'?'Уақыт аяқталды. Орындар босатылды.':'Бронь аяқталмады. Орындар тізімін тексеріңіз.';
     if(button)button.disabled=e.message==='expired';
@@ -220,6 +250,11 @@ function qrSvg(text){
   let k=0,up=true;for(let right=n-1;right>=1;right-=2){if(right===6)right--;for(let step=0;step<n;step++){const y=up?n-1-step:step;for(let j=0;j<2;j++){const x=right-j;if(!reserved[y][x]){let bit=stream[k++]||0;if((x+y)%2===0)bit^=1;grid[y][x]=!!bit;}}}up=!up;}
   let path='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(grid[y][x])path+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" role="img" aria-label="Билет QR коды"><rect width="29" height="29" fill="white"/><path d="'+path+'" fill="#111"/></svg>';
+}
+function showDemoPaymentSuccess(ticket){
+  $('modal').classList.remove('checkout-modal');showModal('Төлем нәтижесі');
+  $('modal-body').innerHTML='<section class="payment-result"><span class="payment-result-icon" aria-hidden="true">✓</span><p class="label">ОҚУ ДЕМОСЫ</p><h3>Төлем қадамы аяқталды</h3><p>'+ticket.filmTitle+' · '+dateLabel(ticket.day)+' · '+ticket.time+'</p><p>'+ticket.venue+' · '+ticket.hall+' · '+ticket.seats.join(', ')+'</p><strong>'+money(ticket.total)+'</strong><p class="muted">Бұл сынақ нәтижесі. Ақша алынған жоқ. Билетті көру үшін төмендегі батырманы басыңыз.</p><button class="primary" id="open-issued-tickets">Билеттерімді ашу</button></section>';
+  $('open-issued-tickets').onclick=()=>showTickets(ticket.code);
 }
 function showTickets(newCode) {
   booking=null;$('modal').classList.remove('checkout-modal');showModal('Менің билеттерім');const body=$('modal-body');body.replaceChildren();
@@ -281,7 +316,7 @@ document.addEventListener('click',e=>{
   if(button.hasAttribute('data-student-cancel')){booking.studentPrompt=false;renderBooking();$('modal-body').querySelector('[data-type="student"]').focus();}
   if(button.dataset.seat&&!pending){const s=button.dataset.seat;if(booking.selected.has(s))booking.selected.delete(s);else booking.selected.set(s,booking.activeType);renderBooking();$('modal-body').querySelector('[data-seat="'+s+'"]').focus();}
   if(button.id==='confirm')createHold();
-  if(button.id==='pay-demo')finishDemoPayment();
+  if(button.id==='pay-demo')startDemoPayment();
   if(button.id==='release-hold')releaseHold();
 });
 window.addEventListener('storage',e=>{if(e.key!==storageKey||!modal.open||pending)return;if(booking&&!booking.holdId){booking.selected.clear();renderBooking();}else if(!booking)showTickets();});
