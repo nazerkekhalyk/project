@@ -75,7 +75,6 @@ const $ = id => document.getElementById(id);
 const storageKey = 'kinobilet.bookings.v3';
 const legacyKey = 'kinobilet.bookings.v1';
 const modal = $('modal');
-const HOLD_MS = 10 * 60 * 1000;
 function todayKey(offset=0) {
   const local = new Date(Date.now() + 5*3600000 + offset*86400000);
   return local.toISOString().slice(0,10);
@@ -83,7 +82,7 @@ function todayKey(offset=0) {
 const days = ['2026-12-03'];
 const dateLabel = key => new Intl.DateTimeFormat('kk-KZ',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(key));
 const money = value => new Intl.NumberFormat('kk-KZ').format(value)+' ₸';
-let activeDay=days[0], booking=null, pending=false, holdTimer=null;
+let activeDay=days[0], booking=null, pending=false;
 
 function readState() {
   let state;
@@ -95,7 +94,7 @@ function readState() {
     state={tickets:Array.isArray(old)?old:[],holds:[]};
   }
   const before=state.holds.length;
-  state.holds=state.holds.filter(h=>h.expiresAt>Date.now());
+  state.holds=state.holds.filter(h=>!h.expiresAt||h.expiresAt>Date.now());
   if (state.holds.length!==before) localStorage.setItem(storageKey,JSON.stringify(state));
   return state;
 }
@@ -142,18 +141,18 @@ function updateCity() {
   activeCinema=select.value;
   const venue=cityCinemas.find(c=>c.id===select.value);
   $('cinema-name').textContent=venue.name;
-  $('schedule-source').href=venue.source;
-  $('schedule-source').textContent='Афиша дереккөзі ↗';
+  $('schedule-source').textContent='Кесте күні · 03.12.2026';
   $('hero-city').textContent=city.label.toUpperCase()+' · 3 ЖЕЛТОҚСАН 2026 АФИШАСЫ';
   $('hero-cinema').textContent='⌖ '+venue.name;
   renderFilms();
 }
 const seats=Array.from({length:48},(_,i)=>'ABCDEF'[Math.floor(i/8)]+(i%8+1));
 function renderBooking() {
+  $('modal').classList.remove('checkout-modal');
   const b=booking;showModal('Сеанс пен орындар');
   let state;try{state=readState();}catch{$('modal-body').textContent='Бұл браузерде жергілікті сақтау қолжетімсіз. Бронь жасау мүмкін болмады.';return;}
   const blocked=occupied(b,state);
-  $('modal-body').innerHTML='<h3>'+b.film.title+'</h3><p class="muted">3 желтоқсан 2026 · '+b.time+' · '+b.venue+' · '+money(b.basePrice)+' бастап</p><p class="ticket-type-title">Билет түрін таңдап, орындарды белгілеңіз</p><div class="ticket-types" role="group" aria-label="Билет түрі">'+Object.entries(ticketTypes).map(([key,type])=>'<button class="type-button" data-type="'+key+'" aria-pressed="'+(b.activeType===key)+'"><strong>'+type.label+'</strong><small>'+money(Math.round(b.basePrice*type.factor))+' / орын</small></button>').join('')+'</div><div class="screen">ЭКРАН</div><div class="seatmap" aria-label="Залдағы орындар">'+seats.map(s=>'<button class="seat" data-seat="'+s+'" aria-pressed="'+b.selected.has(s)+'" '+(blocked.has(s)?'disabled':'')+' aria-label="'+s+' орны'+(b.selected.has(s)?', '+ticketTypes[b.selected.get(s)].label:'')+(blocked.has(s)?', бос емес':'')+'">'+s+'</button>').join('')+'</div><p class="legend">Бос · Таңдалған · Бос емес</p><div class="confirm"><div id="total" aria-live="polite"></div><button class="primary" id="confirm">10 минутқа ұстау</button></div><p class="status" id="status" role="status">Студенттікке куәлік қажет. Студентке 20%, балаға 30% жеңілдік — тек оқу демосының шарты; нақты тариф кассада анықталады.</p>';
+  $('modal-body').innerHTML='<h3>'+b.film.title+'</h3><p class="muted">3 желтоқсан 2026 · '+b.time+' · '+b.venue+' · билет '+money(b.basePrice)+' бастап</p><p class="ticket-type-title">Билет санатын таңдап, залдан орындарды белгілеңіз</p><div class="ticket-types" role="group" aria-label="Билет санаты">'+Object.entries(ticketTypes).map(([key,type])=>'<button class="type-button" data-type="'+key+'" aria-pressed="'+(b.activeType===key)+'"><strong>'+type.label+'</strong><small>'+money(Math.round(b.basePrice*type.factor))+' / орын</small></button>').join('')+'</div><div class="screen">ЭКРАН</div><p class="hall-label">Зал 1 · оқу жобасының орын сызбасы</p><div class="seatmap" aria-label="Залдағы орындар">'+seats.map(s=>'<button class="seat" data-seat="'+s+'" aria-pressed="'+b.selected.has(s)+'" '+(blocked.has(s)?'disabled':'')+' aria-label="'+s+' орны'+(b.selected.has(s)?', '+ticketTypes[b.selected.get(s)].label:'')+(blocked.has(s)?', бос емес':'')+'">'+s+'</button>').join('')+'</div><p class="legend">Бос · Таңдалған · Бос емес</p><div class="confirm"><div id="total" aria-live="polite"></div><button class="primary" id="confirm">Төлемге өту</button></div><p class="status" id="status" role="status">Оқу демосы: нақты төлем алынбайды. Студенттік билетке студенттік куәлікті көрсету қажет.</p>';
   updateTotal();
 }
 function updateTotal(){const counts={adult:0,student:0,child:0};for(const type of booking.selected.values())counts[type]++;const sum=[...booking.selected.values()].reduce((n,type)=>n+Math.round(booking.basePrice*ticketTypes[type].factor),0);$('total').textContent=counts.adult+' ересек · '+counts.student+' студент · '+counts.child+' бала · '+money(sum);$('confirm').disabled=pending||!booking.selected.size;}
@@ -162,7 +161,8 @@ async function createHold() {
   const b=booking;pending=true;updateTotal();
   const seatTypes=Object.fromEntries(b.selected);
   const total=[...b.selected.values()].reduce((n,type)=>n+Math.round(b.basePrice*ticketTypes[type].factor),0);
-  const hold={id:crypto.randomUUID(),session:sessionKey(b),filmId:b.film.id,city:b.city,day:b.day,time:b.time,venue:b.venue,seats:[...b.selected.keys()].sort(),seatTypes,total,createdAt:Date.now(),expiresAt:Date.now()+HOLD_MS};
+  b.originalTotal=total;
+  const hold={id:crypto.randomUUID(),session:sessionKey(b),filmId:b.film.id,filmTitle:b.film.title,city:b.city,day:b.day,time:b.time,venue:b.venue,hall:b.hall||'Зал 1',seats:[...b.selected.keys()].sort(),seatTypes,total,createdAt:Date.now(),expiresAt:null};
   try {
     await changeState(state=>{const taken=occupied(b,state);if(hold.seats.some(s=>taken.has(s)))throw new Error('taken');state.holds.push(hold);});
     if(modal.open&&booking===b){b.holdId=hold.id;renderPayment(hold);}
@@ -171,17 +171,12 @@ async function createHold() {
   } finally{pending=false;}
 }
 function renderPayment(hold) {
-  const left=Math.max(0,hold.expiresAt-Date.now());
-  $('modal-title').textContent='Броньды аяқтау';
-  $('modal-body').innerHTML='<div class="hold-banner"><span>Орындар сіз үшін уақытша ұсталды</span><strong id="countdown"></strong></div><h3>'+booking.film.title+'</h3><p class="muted">'+cities[hold.city].label+' · 3 желтоқсан 2026 · '+hold.time+' · '+hold.venue+' · '+hold.seats.join(', ')+'</p><p class="muted">'+hold.seats.map(s=>s+' — '+ticketTypes[hold.seatTypes[s]].label).join(' · ')+'</p><div class="payment-box"><p class="label">ТӨЛЕМДІҢ СЫНАҚ РЕЖИМІ</p><h3>'+money(hold.total)+'</h3><p>Бұл тек оқу демосының көрінісі. Ақша алынбайды, банкке сұрау жіберілмейді.</p><button class="primary" id="pay-demo">Сынақ төлемін растау</button></div><button class="text-button" id="release-hold">Орындарды босату</button><p class="status" id="status" role="status"></p>';
-  updateCountdown(hold);
-  clearInterval(holdTimer);holdTimer=setInterval(()=>updateCountdown(hold),1000);
-}
-function updateCountdown(hold) {
-  const el=$('countdown');if(!el)return;
-  const ms=hold.expiresAt-Date.now();
-  if(ms<=0){clearInterval(holdTimer);el.textContent='Уақыт аяқталды';if($('pay-demo'))$('pay-demo').disabled=true;return;}
-  const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);el.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  $('modal').classList.add('checkout-modal');
+  $('modal-title').textContent='Тапсырысты төлеу';
+  $('modal-body').innerHTML='<div class="checkout-layout"><section class="checkout-summary"><p class="label">ТАПСЫРЫС</p><div class="order-film"><div class="order-poster poster--'+booking.film.id+'">'+booking.film.title+'</div><div><h3>'+booking.film.title+'</h3><p>'+dateLabel(hold.day)+' · '+hold.time+'</p><p>'+hold.venue+' · '+hold.hall+'</p><p>'+hold.seats.length+' билет · орын '+hold.seats.join(', ')+'</p></div></div><div class="order-lines">'+hold.seats.map(s=>'<p class="order-line-price" data-base="'+Math.round(booking.basePrice*ticketTypes[hold.seatTypes[s]].factor)+'"><span>'+s+' · '+ticketTypes[hold.seatTypes[s]].label+'</span><strong>'+money(Math.round(booking.basePrice*ticketTypes[hold.seatTypes[s]].factor))+'</strong></p>').join('')+'<p class="order-total"><span>Барлығы</span><strong>'+money(hold.total)+'</strong></p></div><p class="muted small-note">Тапсырысқа уақыт шектеуі жоқ. Таңдаған орындар төлем аяқталғанша сақталады.</p></section><section class="checkout-options"><p class="label">ТӨЛЕМ ӘДІСІ</p><label class="payment-method selected"><input type="radio" name="paymethod" value="card" checked><span class="pay-icon">▰</span><span><strong>Банк картасымен төлеу</strong><small>Visa · Mastercard · Kaspi</small></span></label><label class="payment-method"><input type="radio" name="paymethod" value="apple"><span class="pay-icon">●</span><span><strong>Apple Pay</strong><small>Демо режимі</small></span></label><label class="payment-method"><input type="radio" name="paymethod" value="google"><span class="pay-icon">G</span><span><strong>Google Pay</strong><small>Демо режимі</small></span></label><div class="bonus-note">🎁 Промокод KINO10 сынақ режимінде 10% жеңілдік береді.</div><div class="promo-row"><input id="promo" type="text" placeholder="Промокод" aria-label="Промокод"><button class="outline" id="apply-promo" type="button">Қолдану</button></div><p id="promo-status" class="muted"></p><label class="email-option"><input type="checkbox" id="send-email"><span>Билетті email-ге жіберу <small>(демода жіберілмейді)</small></span></label><input id="ticket-email" type="email" placeholder="Электрондық пошта" class="email-input" hidden><p class="demo-payment-note">ОҚУ ДЕМОСЫ · банкке сұрау жіберілмейді және ақша алынбайды.</p><button class="primary pay-button" id="pay-demo">'+money(hold.total)+' · Төлемді растау</button><button class="text-button" id="release-hold">Тапсырыстан бас тарту</button><p class="status" id="status" role="status"></p></section></div>';
+  $('modal-body').querySelectorAll('input[name="paymethod"]').forEach(input=>input.addEventListener('change',()=>{$('modal-body').querySelectorAll('.payment-method').forEach(row=>row.classList.toggle('selected',row.querySelector('input').checked));}));
+  $('send-email').onchange=()=>{$('ticket-email').hidden=!$('send-email').checked;};
+  $('apply-promo').onclick=()=>{const promo=$('promo').value.trim().toUpperCase();const valid=promo==='KINO10';$('promo-status').textContent=valid?'KINO10 промокоды қолданылды · 10% демо жеңілдік.':'Промокод табылмады. Сынақ коды: KINO10';booking.holdTotal=valid?Math.round(booking.originalTotal*.9):booking.originalTotal;hold.total=booking.holdTotal;hold.promo=valid?'KINO10':'';$('modal-body').querySelector('.order-total strong').textContent=money(hold.total);$('pay-demo').textContent=money(hold.total)+' · Төлемді растау';$('modal-body').querySelectorAll('.order-line-price').forEach(row=>{row.querySelector('strong').textContent=money(valid?Math.round(Number(row.dataset.base)*.9):Number(row.dataset.base));});};
 }
 async function finishDemoPayment() {
   if(pending||!booking?.holdId)return;
@@ -190,28 +185,50 @@ async function finishDemoPayment() {
     let issued;
     await changeState(state=>{
       const hold=state.holds.find(h=>h.id===b.holdId);
-      if(!hold||hold.expiresAt<=Date.now())throw new Error('expired');
+      if(!hold||(hold.expiresAt&&hold.expiresAt<=Date.now()))throw new Error('expired');
       if(occupied(b,state).size && hold.seats.some(s=>occupied(b,state).has(s)))throw new Error('taken');
-      issued={code:crypto.randomUUID().slice(0,8).toUpperCase(),...hold,status:'Сынақ режимінде расталды'};
+      issued={code:crypto.randomUUID().slice(0,8).toUpperCase(),...hold,filmTitle:b.film.title,hall:b.hall||'Зал 1',total:b.holdTotal||hold.total,paymentMethod:$('modal-body').querySelector('input[name="paymethod"]:checked')?.value||'card',paidAt:Date.now(),status:'Оқу демосында төлем расталды'};
       state.holds=state.holds.filter(h=>h.id!==hold.id);state.tickets.push(issued);
     });
-    clearInterval(holdTimer);booking=null;showTickets(issued.code);
+    booking=null;showTickets(issued.code);
   } catch(e) {
     if($('status'))$('status').textContent=e.message==='expired'?'Уақыт аяқталды. Орындар босатылды.':'Бронь аяқталмады. Орындар тізімін тексеріңіз.';
     if(button)button.disabled=e.message==='expired';
   } finally{pending=false;}
 }
-async function releaseHold() { const id=booking?.holdId;if(!id)return;try{await changeState(s=>{s.holds=s.holds.filter(h=>h.id!==id);});clearInterval(holdTimer);booking.holdId=null;booking.selected.clear();renderBooking();}catch{} }
+async function releaseHold() { const id=booking?.holdId;if(!id)return;try{await changeState(s=>{s.holds=s.holds.filter(h=>h.id!==id);});booking.holdId=null;booking.holdTotal=null;booking.selected.clear();renderBooking();}catch{} }
+function qrSvg(text){
+  const alphabet='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';const bits=[];
+  const append=(n,len)=>{for(let i=len-1;i>=0;i--)bits.push((n>>>i)&1);};
+  append(2,4);append(text.length,9);
+  for(let i=0;i<text.length;i+=2){const a=alphabet.indexOf(text[i]);if(a<0)return '<p>Билет коды: '+text+'</p>';if(i+1<text.length){const b=alphabet.indexOf(text[i+1]);if(b<0)return '<p>Билет коды: '+text+'</p>';append(a*45+b,11);}else append(a,6);}
+  const capacity=19*8;append(0,Math.min(4,capacity-bits.length));while(bits.length%8)bits.push(0);
+  const data=[];for(let i=0;i<bits.length;i+=8)data.push(bits.slice(i,i+8).reduce((n,b)=>(n<<1)|b,0));
+  for(let pad=0;data.length<19;pad++)data.push(pad%2?0x11:0xec);
+  const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=((z<<1)^((z>>>7)*0x11d))&255;if((y>>>i)&1)z^=x;}return z;};
+  let gen=[1],root=1;for(let i=0;i<7;i++){const next=Array(gen.length+1).fill(0);gen.forEach((v,j)=>{next[j]^=v;next[j+1]^=mul(v,root);});gen=next;root=mul(root,2);}
+  const rem=data.concat(Array(7).fill(0));for(let i=0;i<data.length;i++){const factor=rem[i];if(factor)gen.forEach((v,j)=>rem[i+j]^=mul(v,factor));}const stream=data.concat(rem.slice(data.length)).flatMap(v=>Array.from({length:8},(_,i)=>(v>>(7-i))&1));
+  const n=21,grid=Array.from({length:n},()=>Array(n).fill(null)),reserved=Array.from({length:n},()=>Array(n).fill(false));
+  const set=(x,y,v)=>{if(x>=0&&x<n&&y>=0&&y<n){grid[y][x]=!!v;reserved[y][x]=true;}};
+  for(const [ox,oy] of [[0,0],[n-7,0],[0,n-7]])for(let dy=-1;dy<=7;dy++)for(let dx=-1;dx<=7;dx++){const x=ox+dx,y=oy+dy;if(x>=0&&x<n&&y>=0&&y<n){const edge=Math.max(Math.abs(dx-3),Math.abs(dy-3));set(x,y,edge!==2&&edge<=3);}}
+  for(let i=8;i<n-8;i++){set(i,6,i%2===0);set(6,i,i%2===0);}
+  let v=((1<<3)|0)<<10;for(let d=14;d>=10;d--)if((v>>>d)&1)v^=0x537<<(d-10);const fmt=((((1<<3)|0)<<10)|v)^0x5412;
+  for(let i=0;i<15;i++){const bit=(fmt>>>i)&1;if(i<6)set(8,i,bit);else if(i<8)set(8,i+1,bit);else set(14-i,8,bit);if(i<8)set(n-1-i,8,bit);else set(8,n-15+i,bit);}
+  set(8,n-8,true);
+  let k=0,up=true;for(let right=n-1;right>=1;right-=2){if(right===6)right--;for(let step=0;step<n;step++){const y=up?n-1-step:step;for(let j=0;j<2;j++){const x=right-j;if(!reserved[y][x]){let bit=stream[k++]||0;if((x+y)%2===0)bit^=1;grid[y][x]=!!bit;}}}up=!up;}
+  let path='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(grid[y][x])path+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" role="img" aria-label="Билет QR коды"><rect width="29" height="29" fill="white"/><path d="'+path+'" fill="#111"/></svg>';
+}
 function showTickets(newCode) {
-  booking=null;clearInterval(holdTimer);showModal('Менің билеттерім');const body=$('modal-body');body.replaceChildren();
+  booking=null;$('modal').classList.remove('checkout-modal');showModal('Менің билеттерім');const body=$('modal-body');body.replaceChildren();
   try {
     const tickets=readState().tickets.slice().reverse();
-    if(newCode){const p=document.createElement('p');p.className='status';p.textContent='Оқу демосында бронь расталды · '+newCode+' · төлем алынған жоқ';body.append(p);}
+    if(newCode){const p=document.createElement('p');p.className='status';p.textContent='Төлем сәтті аяқталды · билет коды '+newCode+' · оқу демосы';body.append(p);}
     if(!tickets.length){body.innerHTML+='<p class="empty">Әзірге билет жоқ. Афишадан фильм таңдап, орындарды брондаңыз.</p>';return;}
-    for(const t of tickets){const film=Object.values(cities).flatMap(c=>c.films).find(f=>f.id===t.filmId);if(!film)continue;const card=document.createElement('article');card.className='ticket';const title=document.createElement('h3');title.textContent=film.title;const types=document.createElement('p');types.textContent=t.seatTypes? t.seats.map(s=>s+' — '+(ticketTypes[t.seatTypes[s]]?.label||'Билет')).join(' · '):t.seats.join(', ');const details=document.createElement('p');details.textContent=(cities[t.city]?.label||'')+' · '+dateLabel(t.day)+' · '+t.time+' · '+(t.venue||'');const code=document.createElement('p');code.className='ticket-code';code.textContent='Оқу бронь коды · '+t.code;const price=document.createElement('p');price.textContent=money(t.total)+' · төлем алынған жоқ';const cancel=document.createElement('button');cancel.className='outline';cancel.textContent='Броньды жою';cancel.addEventListener('click',async()=>{cancel.disabled=true;try{await changeState(s=>{s.tickets=s.tickets.filter(x=>x.code!==t.code);});showTickets();}catch{cancel.disabled=false;}});card.append(title,details,types,code,price,cancel);body.append(card);}
+    for(const t of tickets){const filmTitle=t.filmTitle||Object.values(cities).flatMap(c=>c.films).find(f=>f.id===t.filmId)?.title;if(!filmTitle)continue;const card=document.createElement('article');card.className='ticket';const title=document.createElement('h3');title.textContent=filmTitle;const details=document.createElement('p');details.textContent=(cities[t.city]?.label||'')+' · '+dateLabel(t.day)+' · '+t.time+' · '+(t.venue||'')+' · '+(t.hall||'Зал 1');const seatsLine=document.createElement('p');seatsLine.textContent='Орындар: '+t.seats.join(', ');const types=document.createElement('p');types.textContent=t.seatTypes?t.seats.map(s=>s+' — '+(ticketTypes[t.seatTypes[s]]?.label||'Билет')).join(' · '):t.seats.join(', ');const qr=document.createElement('div');qr.className='ticket-qr';qr.innerHTML=qrSvg(t.code);const code=document.createElement('p');code.className='ticket-code';code.textContent='Билет коды · '+t.code;const price=document.createElement('p');price.textContent=money(t.total)+' · сынақ төлемі';const cancel=document.createElement('button');cancel.className='outline';cancel.textContent='Билетті жою';cancel.addEventListener('click',async()=>{cancel.disabled=true;try{await changeState(s=>{s.tickets=s.tickets.filter(x=>x.code!==t.code);});showTickets();}catch{cancel.disabled=false;}});card.append(title,details,seatsLine,types,qr,code,price,cancel);body.append(card);}
   }catch{body.textContent='Билеттерді осы браузерден оқу мүмкін болмады.';}
 }
-$('close').onclick=()=>{clearInterval(holdTimer);modal.close();};
+$('close').onclick=async()=>{if(booking?.holdId){const leave=window.confirm('Тапсырыстан шығып, таңдалған орындарды босатасыз ба?');if(!leave)return;await releaseHold();}modal.close();};
 $('tickets').onclick=()=>showTickets();
 $('city').onchange=()=>{activeCity=$('city').value;localStorage.setItem('kinobilet.city',activeCity);updateCity();};
 $('cinema').onchange=()=>{activeCinema=$('cinema').value;updateCity();};
@@ -232,8 +249,8 @@ $('genre').onchange=renderFilms;
 $('dates').addEventListener('click',e=>{const day=e.target.dataset.day;if(!day)return;activeDay=day;renderDates();$('dates').querySelector('[aria-pressed=true]').focus();});
 document.addEventListener('click',e=>{
   const button=e.target.closest('button');if(!button)return;
-  if(button.dataset.film){const film=selectedFilms().find(f=>f.id===button.dataset.film);const venue=activeCity==='astana'?astanaCinemas.find(c=>c.id===activeCinema)?.name:cities[activeCity].cinema;booking={film,city:activeCity,day:activeDay,time:button.dataset.time,basePrice:Number(button.dataset.price),venue,activeType:'adult',selected:new Map()};renderBooking();}
-  if(button.dataset.type&&!pending){booking.activeType=button.dataset.type;renderBooking();$('modal-body').querySelector('[data-type="'+booking.activeType+'"]').focus();}
+  if(button.dataset.film){const film=selectedFilms().find(f=>f.id===button.dataset.film);const venue=activeCity==='astana'?astanaCinemas.find(c=>c.id===activeCinema)?.name:cities[activeCity].cinema;booking={film,city:activeCity,day:activeDay,time:button.dataset.time,basePrice:Number(button.dataset.price),venue,hall:'Зал 1',activeType:'adult',selected:new Map()};renderBooking();}
+  if(button.dataset.type&&!pending){if(button.dataset.type==='student'&&!booking.studentConfirmed){const ok=window.confirm('Студенттік билетпен кіргенде жарамды студенттік куәлікті көрсету міндетті. Куәлік болмаса, жеңілдікпен кіруге рұқсат берілмеуі мүмкін. Студенттік билетті таңдайсыз ба?');if(!ok)return;booking.studentConfirmed=true;}booking.activeType=button.dataset.type;renderBooking();$('modal-body').querySelector('[data-type="'+booking.activeType+'"]').focus();}
   if(button.dataset.seat&&!pending){const s=button.dataset.seat;if(booking.selected.has(s))booking.selected.delete(s);else booking.selected.set(s,booking.activeType);renderBooking();$('modal-body').querySelector('[data-seat="'+s+'"]').focus();}
   if(button.id==='confirm')createHold();
   if(button.id==='pay-demo')finishDemoPayment();
