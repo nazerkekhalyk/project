@@ -40,7 +40,11 @@ const cities={
     {id:'remember',title:'Ұмытпа',genre:'Драма',duration:100,age:12,times:['10:05'],prices:[2000]}
   ]}
 };
-let activeCity='astana';
+let activeCity=localStorage.getItem('kinobilet.city')||'astana';
+const astanaCinemas=[
+  ['arman-asia','Arman Asia Park','левый берег, ТРЦ Asia Park','8327987',3200],['arsenal','Arsenal','ул. Ы. Алтынсарин, 4','8327134',1800],['aru','Aru Cinema','ул. Жансугурова, 8/1, ТРЦ Arujan','8327632',2000],['chaplin-khan','Chaplin Khan Shatyr','пр. Туран, 37, ТРЦ Хан Шатыр','8327135',2000],['chaplin-mega','Chaplin MEGA Silk Way','пр. Кабанбай батыра, 62','8326195',1700],['dostar','Dostar Cinema','пр. Нұрғиса Тілендиев, 12','8329856',null],['grand','Grand Cinema','ул. Ахмет Байтурсынулы, 34','8331669',1700],['kinopark-keruencity','Kinopark 6 Keruencity','ТРЦ Keruencity, шоссе Коргалжын','8326197',1000],['kinopark-keruen','Kinopark 7 IMAX Keruen','ТРЦ Keruen, ул. Достык, 9','8326196',2000],['kinopark-saryarka','Kinopark 8 IMAX Saryarka','ТРЦ Сарыарка, пр. Туран, 24','8326198',2000],['open-sky','Open Sky cinema','ул. Сарайшык, 13/6','8329772',null],['paramount','Paramount','ул. Кайыма Мухамедханова, 6','8329927',null],['arman-3d','Арман 3D','пр. Кабанбай Батыра, 21, Asia Park','8326199',null],['arsenal-3d','Арсенал 3D','ул. Ы. Алтынсарина, 4','8326200',null],['evrazia','Евразия Cinema7','ул. Петрова, 24','8326201',3000],['kazmedia','Киноконцертный зал «КазМедиа Холл»','ул. Кунаева, 4','8328301',null]
+].map(([id,name,address,page,min])=>({id,name,address,min,source:`https://kz.kinoafisha.info/astana/cinema/${page}/schedule/`}));
+let activeCinema='evrazia';
 const ticketTypes={adult:{label:'Ересектерге',factor:1},student:{label:'Студенттік',factor:.8},child:{label:'Балаларға',factor:.7}};
 const $ = id => document.getElementById(id);
 const storageKey = 'kinobilet.bookings.v3';
@@ -88,6 +92,12 @@ function renderDates() {
   $('dates').innerHTML='<span class="day date-verified">3 желтоқсан · тексерілген күн</span>';
 }
 function renderFilms() {
+  const venue=activeCity==='astana'?astanaCinemas.find(c=>c.id===activeCinema):{name:cities[activeCity].cinema,source:cities[activeCity].source};
+  if(activeCity==='astana'&&activeCinema!=='evrazia'){
+    const min=venue.min?`<p class="hall-label">Билет бағасы ${money(venue.min)} бастап</p>`:'<p class="muted">Кинотеатр бағаны афиша дереккөзінде жариялайды.</p>';
+    $('film-grid').innerHTML=`<article class="venue-card"><p class="label">${venue.name}</p><h3>${venue.address}</h3>${min}<p class="muted">Осы кинотеатрдың өз сеанстары мен билеттерінің бағасын жаңартылған афишадан қараңыз.</p><a class="primary" href="${venue.source}" target="_blank" rel="noopener">Сеанстар мен бағаларды ашу ↗</a></article>`;
+    return;
+  }
   const films=cities[activeCity].films;
   const genre=$('genre').value;
   const filtered=films.filter(f=>!genre||f.genre.includes(genre));
@@ -97,10 +107,17 @@ function updateCity() {
   const city=cities[activeCity];
   $('city-name').textContent=city.label;
   $('cinema-name').textContent=city.cinema;
-  $('schedule-source').href=city.source;
+  const cityCinemas=activeCity==='astana'?astanaCinemas:[{id:activeCity,name:city.cinema,source:city.source}];
+  const select=$('cinema');
+  select.innerHTML=cityCinemas.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  if(activeCity==='astana') select.value=cityCinemas.some(c=>c.id===activeCinema)?activeCinema:'evrazia'; else select.value=cityCinemas[0].id;
+  activeCinema=select.value;
+  const venue=cityCinemas.find(c=>c.id===select.value);
+  $('cinema-name').textContent=venue.name;
+  $('schedule-source').href=venue.source;
   $('schedule-source').textContent='Афиша дереккөзі ↗';
   $('hero-city').textContent=city.label.toUpperCase()+' · 3 ЖЕЛТОҚСАН 2026 АФИШАСЫ';
-  $('hero-cinema').textContent='⌖ '+city.cinema;
+  $('hero-cinema').textContent='⌖ '+venue.name;
   renderFilms();
 }
 const seats=Array.from({length:48},(_,i)=>'ABCDEF'[Math.floor(i/8)]+(i%8+1));
@@ -168,7 +185,21 @@ function showTickets(newCode) {
 }
 $('close').onclick=()=>{clearInterval(holdTimer);modal.close();};
 $('tickets').onclick=()=>showTickets();
-$('city').onchange=()=>{activeCity=$('city').value;updateCity();};
+$('city').onchange=()=>{activeCity=$('city').value;localStorage.setItem('kinobilet.city',activeCity);updateCity();};
+$('cinema').onchange=()=>{activeCinema=$('cinema').value;updateCity();};
+$('locate-me').onclick=()=>detectCity(true);
+function detectCity(showMessage=false){
+  const status=$('location-status');
+  if(!navigator.geolocation){if(status)status.textContent='Бұл браузер орналасқан жерді анықтауды қолдамайды.';return;}
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const {latitude:lat,longitude:lon}=pos.coords;
+    const targets=[['astana',51.1694,71.4491],['almaty',43.2383,76.9455],['shymkent',42.3417,69.5901],['kostanay',53.2144,63.6246]];
+    const km=(a,b,c,d)=>{const r=x=>x*Math.PI/180,dy=r(c-a),dx=r(d-b);return 6371*2*Math.asin(Math.sqrt(Math.sin(dy/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dx/2)**2));};
+    const nearest=targets.map(([id,a,b])=>[id,km(lat,lon,a,b)]).sort((a,b)=>a[1]-b[1])[0];
+    if(nearest[1]>75){if(status)status.textContent='Орналасқан жеріңіз қолжетімді қалалардан тыс. Қаланы тізімнен таңдаңыз.';return;}
+    activeCity=nearest[0];localStorage.setItem('kinobilet.city',activeCity);$('city').value=activeCity;updateCity();if(status)status.textContent='Қала анықталды: '+cities[activeCity].label+'.';
+  },()=>{if(status)status.textContent='Геолокацияға рұқсат берілмеді. Қаланы тізімнен таңдаңыз.';},{enableHighAccuracy:false,timeout:10000,maximumAge:600000});
+}
 $('genre').onchange=renderFilms;
 $('dates').addEventListener('click',e=>{const day=e.target.dataset.day;if(!day)return;activeDay=day;renderDates();$('dates').querySelector('[aria-pressed=true]').focus();});
 document.addEventListener('click',e=>{
@@ -181,4 +212,4 @@ document.addEventListener('click',e=>{
   if(button.id==='release-hold')releaseHold();
 });
 window.addEventListener('storage',e=>{if(e.key!==storageKey||!modal.open||pending)return;if(booking&&!booking.holdId){booking.selected.clear();renderBooking();}else if(!booking)showTickets();});
-renderDates();updateCity();
+renderDates();$('city').value=activeCity in cities?activeCity:'astana';updateCity();detectCity(false);
