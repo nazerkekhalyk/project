@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101113">
-  <meta name="description" content="Қызылордадағы KinoBilet афишасынан фильм мен сеансты таңдап, орындарды онлайн брондаңыз.">
-  <title>KinoBilet — Қызылорда киноафишасы</title>
+  <meta name="description" content="Астана, Алматы, Шымкент және Қостанайдағы киноафишаны қарап, фильм сеансын таңдаңыз.">
+  <title>KinoBilet — Қала киноафишасы</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -24,18 +24,18 @@
   </header>
   <main id="home" class="wrap">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy"><p class="label"><span class="live-dot"></span> ҚЫЗЫЛОРДА · 3 ЖЕЛТОҚСАН 2026 АФИШАСЫ</p><h1 id="hero-title">Кино кеші<br><em>осы жерден басталады</em></h1><p class="hero-meta">Қазақстан киносы <span>·</span> Әлемдік премьералар <span>·</span> Өз орныңыз</p><p class="intro">Қазір Қызылорда кинотеатрларында көрсетіліп жатқан фильмдерден таңдап, сеансты брондаңыз.</p><a class="primary hero-cta" href="#films">Афишаны көру <span aria-hidden="true">→</span></a><div class="hero-foot"><span>◷ 10 минутқа дейін орын ұстау</span><span>⌖ Left Cinema · Сол жағалау</span></div></div>
+      <div class="hero-copy"><p class="label"><span class="live-dot"></span> <span id="hero-city">АСТАНА · 3 ЖЕЛТОҚСАН 2026 АФИШАСЫ</span></p><h1 id="hero-title">Кино кеші<br><em>осы жерден басталады</em></h1><p class="hero-meta">Қазақстан киносы <span>·</span> Әлемдік премьералар <span>·</span> Өз орныңыз</p><p class="intro">Қалаңызды таңдап, қазір кинотеатрларда көрсетіліп жатқан фильмдерді қараңыз.</p><a class="primary hero-cta" href="#films">Афишаны көру <span aria-hidden="true">→</span></a><div class="hero-foot"><span>◷ 10 минутқа дейін орын ұстау</span><span id="hero-cinema">⌖ Евразия Cinema7</span></div></div>
     </section>
     <section id="films" class="schedule" aria-labelledby="film-title">
-      <div class="section-title"><div><p class="label">ҚАЗІР ПРОКАТТА · 03.12.2026 ЖАҒДАЙЫ БОЙЫНША</p><h2 id="film-title">Қызылорда афишасы</h2></div><span class="cinema-chip"><span aria-hidden="true">⌖</span> Left Cinema · Қызылорда</span></div>
-      <p class="schedule-note">Сеанстар мен бастапқы бағалар 2026 жылғы 3 желтоқсандағы жария афишадан алынды. Кинотеатр кестесі мен бағасын өзгертуі мүмкін. <a href="https://kz.kinoafisha.info/kyzylorda/cinema/8330522/schedule/" target="_blank" rel="noopener">Афиша дереккөзі ↗</a></p>
-      <div class="filters"><div id="dates" role="group" aria-label="Афиша күні"></div><label class="filter-select"><span class="sr-only">Фильм жанрын сүзу</span><select id="genre"><option value="">Барлық жанр</option><option>Комедия</option><option>Драма</option><option>Фантастика</option><option>Анимация</option></select></label></div>
+      <div class="section-title"><div><p class="label">ҚАЗІР ПРОКАТТА · 03.12.2026 ЖАҒДАЙЫ БОЙЫНША</p><h2 id="film-title"><span id="city-name">Астана</span> афишасы</h2></div><span class="cinema-chip"><span aria-hidden="true">⌖</span> <span id="cinema-name">Еуразия Cinema7</span></span></div>
+      <p class="schedule-note">Сеанстар мен бастапқы бағалар 2026 жылғы 3 желтоқсандағы жария афишадан алынды. Кесте мен баға өзгеруі мүмкін. <a id="schedule-source" href="https://kz.kinoafisha.info/astana/cinema/8326201/schedule/" target="_blank" rel="noopener">Афиша дереккөзі ↗</a></p>
+      <div class="filters"><label class="filter-select"><span class="sr-only">Қаланы таңдаңыз</span><select id="city"><option value="astana">Астана</option><option value="almaty">Алматы</option><option value="shymkent">Шымкент</option><option value="kostanay">Қостанай</option></select></label><div id="dates" role="group" aria-label="Афиша күні"></div><label class="filter-select"><span class="sr-only">Фильм жанрын сүзу</span><select id="genre"><option value="">Барлық жанр</option><option>Комедия</option><option>Драма</option><option>Фантастика</option><option>Анимация</option></select></label></div>
       <div class="films" id="film-grid" aria-live="polite"></div>
     </section>
     <section id="about" class="how-section" aria-labelledby="how-title"><div><p class="label">ҮШ ҚАДАМ</p><h2 id="how-title">Билет алу оңай</h2><p class="muted">Киноға баруды жоспарлау үшін керектің бәрі бір жерде.</p></div><div class="steps"><article><span>01</span><h3>Фильмді таңдаңыз</h3><p>Афишадан жанры мен сеанс уақытын қараңыз.</p></article><article><span>02</span><h3>Орынды белгілеңіз</h3><p>Зал сызбасынан өзіңізге ыңғайлы орындарды таңдаңыз.</p></article><article><span>03</span><h3>Броньды аяқтаңыз</h3><p>Сынақ режімін аяқтаған соң билет коды кабинетте сақталады.</p></article></div></section>
     <section id="project" class="project-section" aria-labelledby="project-title"><div class="project-heading"><div><p class="label">АЖ-45 · ХАЛЫҚ НАЗЕРКЕ</p><h2 id="project-title">Оқу жобасы туралы</h2></div><span class="project-chip">14 зертханалық жұмыс</span></div><p class="muted">KinoBilet — кино билеттерін онлайн брондау тақырыбындағы IT жобаларды басқару жұмысы. Төменде зертханаларда әзірленген талаптар, жоспарлар мен шешімдер берілген.</p><details class="project-details"><summary>Зертханалық жұмыстарды ашу <span>↓</span></summary><div id="labs"></div></details></section>
   </main>
-  <footer class="wrap"><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">K</span> Kino<b>Bilet</b></a><p>Оқу жобасының интерактивті нұсқасы · Қызылорда</p><a href="#home">Жоғарыға ↑</a></footer>
+  <footer class="wrap"><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">K</span> Kino<b>Bilet</b></a><p>Оқу жобасының интерактивті нұсқасы · Қазақстан</p><a href="#home">Жоғарыға ↑</a></footer>
   <aside class="demo-note" role="note"><span aria-hidden="true">ⓘ</span> Оқу демосы: киноафиша тексерілген күні көрсетілген; бронь браузерде сақталады, төлем алынбайды.</aside>
   <dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><h2 id="modal-title"></h2><button id="close" class="outline close-button" aria-label="Терезені жабу">✕</button></div><div id="modal-body"></div></dialog>
 </body>
