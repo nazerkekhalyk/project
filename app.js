@@ -1,15 +1,46 @@
 'use strict';
 
 // KinoBilet оқу демосы: барлық бронь осы құрылғының localStorage қоймасында сақталады.
-const films = [
-  {id:'bauyr',hall:1,title:'Бауыр',genre:'Комедия',duration:105,age:12,times:['19:00'],prices:[1800],description:'Қазақстандық комедия. Қызылордадағы бүгінгі прокат афишасына енгізілді.'},
-  {id:'operation-ui',hall:2,title:'Операция «Үй»',genre:'Комедия · Драма',duration:110,age:14,times:['10:30','14:15','17:20','22:10'],prices:[1000,1000,1500,1800],description:'Қазақстандық комедия-драма. Қызылордадағы бүгінгі прокат афишасына енгізілді.'},
-  {id:'psychologist',hall:1,title:'Психолог',genre:'Комедия',duration:100,age:16,times:['17:30','20:50'],prices:[1500,1800],description:'Қазақстандық комедия. Қызылордадағы бүгінгі прокат афишасына енгізілді.'},
-  {id:'remember',hall:2,title:'Ұмытпа',genre:'Драма',duration:100,age:12,times:['12:40'],prices:[1000],description:'Қазақстандық драма. Қызылордадағы бүгінгі прокат афишасына енгізілді.'},
-  {id:'witch-forest',hall:1,title:'Ведьмин лес',genre:'Шытырман оқиға · Анимация',duration:95,age:6,times:['10:20'],prices:[1000],description:'Шетелдік шытырман оқиғалы анимация. Қызылордадағы бүгінгі прокат афишасына енгізілді.'},
-  {id:'fockers',hall:2,title:'Знакомство с Факерами: Новая глава',genre:'Комедия',duration:105,age:16,times:['12:10','00:00'],prices:[1000,1800],description:'Шетелдік комедия. Қызылордадағы бүгінгі прокат афишасына енгізілді.'},
-  {id:'harvest',hall:1,title:'Голодные игры: Рассвет Жатвы',genre:'Фантастика · Шытырман оқиға',duration:150,age:16,times:['23:50'],prices:[1800],description:'«Голодные игры» әлеміндегі жаңа бөлім. Қызылордадағы бүгінгі прокат афишасына енгізілді.'}
-];
+const cities={
+  astana:{label:'Астана',cinema:'Еуразия Cinema7',source:'https://kz.kinoafisha.info/astana/cinema/8326201/schedule/',films:[
+    {id:'bauyr',title:'Бауыр',genre:'Комедия',duration:105,age:12,times:['16:20'],prices:[3000]},
+    {id:'harvest',title:'Голодные игры: Рассвет Жатвы',genre:'Фантастика · Шытырман оқиға',duration:150,age:16,times:['16:10','21:10'],prices:[3000,3400]},
+    {id:'zamanback',title:'Заманback 2',genre:'Комедия',duration:105,age:18,times:['13:55'],prices:[3000]},
+    {id:'psychologist',title:'Психолог',genre:'Комедия',duration:100,age:16,times:['14:00','22:45'],prices:[3000,3400]},
+    {id:'kulpash',title:'Күлпәш',genre:'Драма',duration:110,age:16,times:['19:35'],prices:[3400]},
+    {id:'remember',title:'Ұмытпа',genre:'Драма',duration:100,age:12,times:['10:10','12:20'],prices:[2800,2800]},
+    {id:'sonya',title:'Соңыра',genre:'Драма',duration:105,age:12,times:['15:10'],prices:[3000]}
+  ]},
+  almaty:{label:'Алматы',cinema:'Kinopark 8 Moskva',source:'https://kz.kinoafisha.info/almaty/cinema/8326210/schedule/',films:[
+    {id:'baja',title:'Бажа кинода',genre:'Комедия',duration:100,age:14,times:['14:30','16:20','18:10','20:10','22:00','23:50'],prices:[1700,1700,1700,1700,1700,1700]},
+    {id:'bauyr',title:'Бауыр',genre:'Комедия',duration:105,age:12,times:['14:00','17:30','19:10','20:50'],prices:[1700,1700,1700,1700]},
+    {id:'harvest',title:'Голодные игры: Рассвет Жатвы',genre:'Фантастика · Шытырман оқиға',duration:150,age:16,times:['20:00','21:30'],prices:[2400,6500]},
+    {id:'zamanback',title:'Заманback 2',genre:'Комедия',duration:105,age:18,times:['13:30','15:30','17:30','19:30','21:30','23:30'],prices:[1700,1700,1700,1700,1700,1700]},
+    {id:'operation-ui',title:'Операция «Үй»',genre:'Комедия · Драма',duration:110,age:14,times:['12:10','13:50','15:40','17:30','21:10','23:00'],prices:[2700,3100,3100,3100,3500,3500]},
+    {id:'psychologist',title:'Психолог',genre:'Комедия',duration:100,age:16,times:['12:30','15:40','19:20','22:30'],prices:[2000,2200,2400,2400]},
+    {id:'kulpash',title:'Күлпәш',genre:'Драма',duration:110,age:16,times:['12:00','15:40','19:20','21:10'],prices:[2000,2200,2400,2400]}
+  ]},
+  shymkent:{label:'Шымкент',cinema:'Kinoplexx 9 City Mall',source:'https://kz.kinoafisha.info/shymkent/cinema/8328935/schedule/',films:[
+    {id:'baja',title:'Бажа кинода',genre:'Комедия',duration:100,age:14,times:['12:20','16:40','21:30'],prices:[1700,1700,1700]},
+    {id:'bauyr',title:'Бауыр',genre:'Комедия',duration:105,age:12,times:['10:20','14:20'],prices:[1700,1700]},
+    {id:'harvest',title:'Голодные игры: Рассвет Жатвы',genre:'Фантастика · Шытырман оқиға',duration:150,age:16,times:['10:20'],prices:[2600]},
+    {id:'zamanback',title:'Заманback 2',genre:'Комедия',duration:105,age:18,times:['18:50','23:30'],prices:[1700,1700]},
+    {id:'operation-ui',title:'Операция «Үй»',genre:'Комедия · Драма',duration:110,age:14,times:['11:00','13:00','15:00','17:00','19:00','21:00','23:00'],prices:[2500,2500,2900,2900,3300,3300,3300]},
+    {id:'psychologist',title:'Психолог',genre:'Комедия',duration:100,age:16,times:['12:40','14:30','16:20','18:10','20:00','22:00'],prices:[2000,2200,2200,2400,2400,2400]},
+    {id:'sonya',title:'Соңыра',genre:'Драма',duration:105,age:12,times:['10:30','12:30','14:50','17:20','19:30','21:40'],prices:[2000,2000,2200,2200,2400,2400]},
+    {id:'remember',title:'Ұмытпа',genre:'Драма',duration:100,age:12,times:['11:10'],prices:[2000]}
+  ]},
+  kostanay:{label:'Қостанай',cinema:'Zodiac Cinema',source:'https://kz.kinoafisha.info/kostanay/cinema/8326252/schedule/',films:[
+    {id:'harvest',title:'Голодные игры: Рассвет Жатвы',genre:'Фантастика · Шытырман оқиға',duration:150,age:16,times:['10:15','13:10','16:05','19:00','21:55'],prices:[2000,2000,2100,2500,2500]},
+    {id:'witch-forest',title:'Ведьмин лес',genre:'Шытырман оқиға · Анимация',duration:95,age:6,times:['10:05','12:30'],prices:[2000,2000]},
+    {id:'kulpash',title:'Күлпәш',genre:'Драма',duration:110,age:16,times:['16:00','21:30'],prices:[2100,2500]},
+    {id:'operation-ui',title:'Операция «Үй»',genre:'Комедия · Драма',duration:110,age:14,times:['10:30','12:20','14:10','17:55','19:45','20:50','23:25'],prices:[2000,2000,2000,2500,2500,2500,2500]},
+    {id:'psychologist',title:'Психолог',genre:'Комедия',duration:100,age:16,times:['15:40','19:35','23:30'],prices:[2100,2500,2500]},
+    {id:'sonya',title:'Соңыра',genre:'Драма',duration:105,age:12,times:['17:05'],prices:[2500]},
+    {id:'remember',title:'Ұмытпа',genre:'Драма',duration:100,age:12,times:['10:05'],prices:[2000]}
+  ]}
+};
+let activeCity='astana';
 const ticketTypes={adult:{label:'Ересектерге',factor:1},student:{label:'Студенттік',factor:.8},child:{label:'Балаларға',factor:.7}};
 const $ = id => document.getElementById(id);
 const storageKey = 'kinobilet.bookings.v3';
@@ -46,7 +77,7 @@ async function changeState(change) {
   write();
 }
 function showModal(title) { $('modal-title').textContent=title; if(!modal.open) modal.showModal(); }
-function sessionKey(b) { return [b.film.id,b.day,b.time].join('/'); }
+function sessionKey(b) { return [b.city,b.film.id,b.day,b.time].join('/'); }
 function pruneHolds() { try { readState(); } catch {} }
 function occupied(b,state) {
   const fixed={};
@@ -57,9 +88,20 @@ function renderDates() {
   $('dates').innerHTML='<span class="day date-verified">3 желтоқсан · тексерілген күн</span>';
 }
 function renderFilms() {
+  const films=cities[activeCity].films;
   const genre=$('genre').value;
   const filtered=films.filter(f=>!genre||f.genre.includes(genre));
-  $('film-grid').innerHTML=filtered.length?filtered.map(f=>'<article class="card"><div class="poster poster--'+f.id+'"><span>'+f.age+'+</span><strong>'+f.title+'</strong><small>ҚЫЗЫЛОРДА · 03.12.2026</small></div><div class="card-body"><h3>'+f.title+'</h3><p class="muted">'+f.genre+' · '+f.duration+' мин · '+f.age+'+</p><p class="film-description">'+f.description+'</p><p class="hall-label">Left Cinema · бағасы '+money(Math.min(...f.prices))+' бастап</p><div class="times">'+f.times.map((t,i)=>'<button class="time" data-film="'+f.id+'" data-time="'+t+'" data-price="'+f.prices[i]+'" aria-label="'+f.title+', '+t+'">'+t+'</button>').join('')+'</div></div></article>').join(''):'<p class="empty">Бұл жанрда фильм жоқ. Басқа жанрды таңдаңыз.</p>';
+  $('film-grid').innerHTML=filtered.length?filtered.map(f=>'<article class="card"><div class="poster poster--'+f.id+'"><span>'+f.age+'+</span><strong>'+f.title+'</strong><small>'+cities[activeCity].label.toUpperCase()+' · 03.12.2026</small></div><div class="card-body"><h3>'+f.title+'</h3><p class="muted">'+f.genre+' · '+f.age+'+</p><p class="film-description">'+(['bauyr','baja','zamanback','psychologist','kulpash','remember','sonya','operation-ui'].includes(f.id)?'Қазақстан киносы':'Шетелдік фильм')+' · '+(f.times.length===1?'1 сеанс':f.times.length+' сеанс')+'</p><p class="hall-label">'+cities[activeCity].cinema+' · бағасы '+money(Math.min(...f.prices))+' бастап</p><div class="times">'+f.times.map((t,i)=>'<button class="time" data-film="'+f.id+'" data-time="'+t+'" data-price="'+f.prices[i]+'" aria-label="'+f.title+', '+t+'">'+t+'</button>').join('')+'</div></div></article>').join(''):'<p class="empty">Бұл жанрда фильм жоқ. Басқа жанрды таңдаңыз.</p>';
+}
+function updateCity() {
+  const city=cities[activeCity];
+  $('city-name').textContent=city.label;
+  $('cinema-name').textContent=city.cinema;
+  $('schedule-source').href=city.source;
+  $('schedule-source').textContent='Афиша дереккөзі ↗';
+  $('hero-city').textContent=city.label.toUpperCase()+' · 3 ЖЕЛТОҚСАН 2026 АФИШАСЫ';
+  $('hero-cinema').textContent='⌖ '+city.cinema;
+  renderFilms();
 }
 const seats=Array.from({length:48},(_,i)=>'ABCDEF'[Math.floor(i/8)]+(i%8+1));
 function renderBooking() {
@@ -75,7 +117,7 @@ async function createHold() {
   const b=booking;pending=true;updateTotal();
   const seatTypes=Object.fromEntries(b.selected);
   const total=[...b.selected.values()].reduce((n,type)=>n+Math.round(b.basePrice*ticketTypes[type].factor),0);
-  const hold={id:crypto.randomUUID(),session:sessionKey(b),filmId:b.film.id,day:b.day,time:b.time,venue:b.venue,seats:[...b.selected.keys()].sort(),seatTypes,total,createdAt:Date.now(),expiresAt:Date.now()+HOLD_MS};
+  const hold={id:crypto.randomUUID(),session:sessionKey(b),filmId:b.film.id,city:b.city,day:b.day,time:b.time,venue:b.venue,seats:[...b.selected.keys()].sort(),seatTypes,total,createdAt:Date.now(),expiresAt:Date.now()+HOLD_MS};
   try {
     await changeState(state=>{const taken=occupied(b,state);if(hold.seats.some(s=>taken.has(s)))throw new Error('taken');state.holds.push(hold);});
     if(modal.open&&booking===b){b.holdId=hold.id;renderPayment(hold);}
@@ -86,7 +128,7 @@ async function createHold() {
 function renderPayment(hold) {
   const left=Math.max(0,hold.expiresAt-Date.now());
   $('modal-title').textContent='Броньды аяқтау';
-  $('modal-body').innerHTML='<div class="hold-banner"><span>Орындар сіз үшін уақытша ұсталды</span><strong id="countdown"></strong></div><h3>'+booking.film.title+'</h3><p class="muted">3 желтоқсан 2026 · '+hold.time+' · '+hold.venue+' · '+hold.seats.join(', ')+'</p><p class="muted">'+hold.seats.map(s=>s+' — '+ticketTypes[hold.seatTypes[s]].label).join(' · ')+'</p><div class="payment-box"><p class="label">ТӨЛЕМДІҢ СЫНАҚ РЕЖИМІ</p><h3>'+money(hold.total)+'</h3><p>Бұл тек оқу демосының көрінісі. Ақша алынбайды, банкке сұрау жіберілмейді.</p><button class="primary" id="pay-demo">Сынақ төлемін растау</button></div><button class="text-button" id="release-hold">Орындарды босату</button><p class="status" id="status" role="status"></p>';
+  $('modal-body').innerHTML='<div class="hold-banner"><span>Орындар сіз үшін уақытша ұсталды</span><strong id="countdown"></strong></div><h3>'+booking.film.title+'</h3><p class="muted">'+cities[hold.city].label+' · 3 желтоқсан 2026 · '+hold.time+' · '+hold.venue+' · '+hold.seats.join(', ')+'</p><p class="muted">'+hold.seats.map(s=>s+' — '+ticketTypes[hold.seatTypes[s]].label).join(' · ')+'</p><div class="payment-box"><p class="label">ТӨЛЕМДІҢ СЫНАҚ РЕЖИМІ</p><h3>'+money(hold.total)+'</h3><p>Бұл тек оқу демосының көрінісі. Ақша алынбайды, банкке сұрау жіберілмейді.</p><button class="primary" id="pay-demo">Сынақ төлемін растау</button></div><button class="text-button" id="release-hold">Орындарды босату</button><p class="status" id="status" role="status"></p>';
   updateCountdown(hold);
   clearInterval(holdTimer);holdTimer=setInterval(()=>updateCountdown(hold),1000);
 }
@@ -121,16 +163,17 @@ function showTickets(newCode) {
     const tickets=readState().tickets.slice().reverse();
     if(newCode){const p=document.createElement('p');p.className='status';p.textContent='Оқу демосында бронь расталды · '+newCode+' · төлем алынған жоқ';body.append(p);}
     if(!tickets.length){body.innerHTML+='<p class="empty">Әзірге билет жоқ. Афишадан фильм таңдап, орындарды брондаңыз.</p>';return;}
-    for(const t of tickets){const film=films.find(f=>f.id===t.filmId);if(!film)continue;const card=document.createElement('article');card.className='ticket';const title=document.createElement('h3');title.textContent=film.title;const types=document.createElement('p');types.textContent=t.seatTypes? t.seats.map(s=>s+' — '+(ticketTypes[t.seatTypes[s]]?.label||'Билет')).join(' · '):t.seats.join(', ');const details=document.createElement('p');details.textContent=dateLabel(t.day)+' · '+t.time+' · '+(t.venue||'Left Cinema');const code=document.createElement('p');code.className='ticket-code';code.textContent='Оқу бронь коды · '+t.code;const price=document.createElement('p');price.textContent=money(t.total)+' · төлем алынған жоқ';const cancel=document.createElement('button');cancel.className='outline';cancel.textContent='Броньды жою';cancel.addEventListener('click',async()=>{cancel.disabled=true;try{await changeState(s=>{s.tickets=s.tickets.filter(x=>x.code!==t.code);});showTickets();}catch{cancel.disabled=false;}});card.append(title,details,types,code,price,cancel);body.append(card);}
+    for(const t of tickets){const film=Object.values(cities).flatMap(c=>c.films).find(f=>f.id===t.filmId);if(!film)continue;const card=document.createElement('article');card.className='ticket';const title=document.createElement('h3');title.textContent=film.title;const types=document.createElement('p');types.textContent=t.seatTypes? t.seats.map(s=>s+' — '+(ticketTypes[t.seatTypes[s]]?.label||'Билет')).join(' · '):t.seats.join(', ');const details=document.createElement('p');details.textContent=(cities[t.city]?.label||'')+' · '+dateLabel(t.day)+' · '+t.time+' · '+(t.venue||'');const code=document.createElement('p');code.className='ticket-code';code.textContent='Оқу бронь коды · '+t.code;const price=document.createElement('p');price.textContent=money(t.total)+' · төлем алынған жоқ';const cancel=document.createElement('button');cancel.className='outline';cancel.textContent='Броньды жою';cancel.addEventListener('click',async()=>{cancel.disabled=true;try{await changeState(s=>{s.tickets=s.tickets.filter(x=>x.code!==t.code);});showTickets();}catch{cancel.disabled=false;}});card.append(title,details,types,code,price,cancel);body.append(card);}
   }catch{body.textContent='Билеттерді осы браузерден оқу мүмкін болмады.';}
 }
 $('close').onclick=()=>{clearInterval(holdTimer);modal.close();};
 $('tickets').onclick=()=>showTickets();
+$('city').onchange=()=>{activeCity=$('city').value;updateCity();};
 $('genre').onchange=renderFilms;
 $('dates').addEventListener('click',e=>{const day=e.target.dataset.day;if(!day)return;activeDay=day;renderDates();$('dates').querySelector('[aria-pressed=true]').focus();});
 document.addEventListener('click',e=>{
   const button=e.target.closest('button');if(!button)return;
-  if(button.dataset.film){const film=films.find(f=>f.id===button.dataset.film);booking={film,day:activeDay,time:button.dataset.time,basePrice:Number(button.dataset.price),venue:'Left Cinema · Сол жағалау',activeType:'adult',selected:new Map()};renderBooking();}
+  if(button.dataset.film){const film=cities[activeCity].films.find(f=>f.id===button.dataset.film);booking={film,city:activeCity,day:activeDay,time:button.dataset.time,basePrice:Number(button.dataset.price),venue:cities[activeCity].cinema,activeType:'adult',selected:new Map()};renderBooking();}
   if(button.dataset.type&&!pending){booking.activeType=button.dataset.type;renderBooking();$('modal-body').querySelector('[data-type="'+booking.activeType+'"]').focus();}
   if(button.dataset.seat&&!pending){const s=button.dataset.seat;if(booking.selected.has(s))booking.selected.delete(s);else booking.selected.set(s,booking.activeType);renderBooking();$('modal-body').querySelector('[data-seat="'+s+'"]').focus();}
   if(button.id==='confirm')createHold();
@@ -138,4 +181,4 @@ document.addEventListener('click',e=>{
   if(button.id==='release-hold')releaseHold();
 });
 window.addEventListener('storage',e=>{if(e.key!==storageKey||!modal.open||pending)return;if(booking&&!booking.holdId){booking.selected.clear();renderBooking();}else if(!booking)showTickets();});
-renderDates();renderFilms();
+renderDates();updateCity();
