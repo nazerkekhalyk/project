@@ -1,0 +1,32 @@
+# KinoBilet backend
+
+The public GitHub Pages site is static and cannot safely hold sessions, prevent two customers from taking the same seat, or keep payment secrets. This API adds a PostgreSQL-backed starting point for accounts, cinema schedules, reservations, tickets, refund requests and staff QR redemption.
+
+## Run locally
+
+1. Install Node.js 20+ and PostgreSQL 15+.
+2. Create a database and copy `.env.example` to `.env`; fill in `DATABASE_URL`, a random `JWT_SECRET`, and `FRONTEND_ORIGIN`.
+3. Run `npm install` and `npm start` from this folder. The API creates its tables on startup.
+4. Add current cinemas, films, halls, seat codes and showtimes to the database. Do not insert invented prices into production.
+
+## API
+
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `GET /api/cities`, `GET /api/cinemas?city=astana`, `GET /api/showtimes?cinema=<id>&from=<ISO>&to=<ISO>`
+- `POST /api/reservations` (signed-in customer; server checks seat availability in a DB transaction)
+- `DELETE /api/reservations/:id` (cancel unpaid order and release its seats)
+- `GET /api/tickets`, `POST /api/refunds/:ticketCode`
+- `POST /api/staff/tickets/:code/redeem` (staff bearer key)
+- `POST /api/payments/:reservationId/start` (closed until Halyk merchant credentials and the provider adapter are configured)
+
+Reservations stay pending until explicitly cancelled or paid; they have no ten-minute countdown. A production operator needs an explicit policy for abandoned reservations before opening sales.
+
+## Production dependencies still required
+
+- A deployed API host, PostgreSQL database, domain, TLS, backups, monitoring and secrets set in the host's environment. For cookie login, publish the frontend and API on the same custom site domain (for example, `kino.example` and `api.kino.example`). Never put `.env` or provider secrets in GitHub Pages or browser code.
+- Authoritative showtime/seat feeds and permission from each cinema. A public catalogue API describes Kazakhstan showtimes for Kinopark, but it does not reserve seats or guarantee feeds for all cinema chains; verify data terms and completeness before using it. The current public site has a dated sample schedule and cannot safely claim live availability.
+- A merchant account and approved Halyk ePay integration. Halyk offers payment pages/widgets and API; its direct card API documentation requires PCI DSS certification. Keep payment completion server-verified via provider callback/status API; never mint a paid ticket from a browser click. The payment endpoint intentionally remains disabled until this integration is implemented and certified.
+- Email/SMS provider credentials and templates before delivering tickets or one-time login links.
+- Refund and ticket-checking policies agreed with the cinema partners.
+
+The existing front end remains marked as a browser-only learning demo until a backend URL and provider credentials are configured. No real payment is claimed or simulated by this API.
