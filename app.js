@@ -272,7 +272,7 @@ async function apiRequest(path, options={}) {
   if(!response.ok) throw new Error(data?.error||'Сервермен байланыс болмады.');
   return data;
 }
-function renderAccountButton(){const button=$('account');if(button)button.textContent=sessionUser?sessionUser.name:'Кіру';}
+function renderAccountButton(){const button=$('account');if(button){button.textContent=sessionUser?sessionUser.name:'Кіру';button.hidden=!apiBase;}}
 function accountForm(mode='login'){
   const register=mode==='register';
   showModal(register?'Тіркелу':'Аккаунтқа кіру');
@@ -320,4 +320,4 @@ document.addEventListener('click',e=>{
   if(button.id==='release-hold')releaseHold();
 });
 window.addEventListener('storage',e=>{if(e.key!==storageKey||!modal.open||pending)return;if(booking&&!booking.holdId){booking.selected.clear();renderBooking();}else if(!booking)showTickets();});
-renderDates();$('city').value=activeCity in cities?activeCity:'astana';updateCity();detectCity(false);restoreAccount();
+renderDates();$('city').value=activeCity in cities?activeCity:'astana';updateCity();detectCity(false);renderAccountButton();restoreAccount();
