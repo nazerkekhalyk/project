@@ -1,7 +1,7 @@
 import { accountConflict, accountStorageKey, createPasswordRecord, findAccount, validatePassword, validateRegistration, verifyPassword } from './backend/account-core.mjs';
 import { canAddSeats, countSeatsForShowtime, MAX_SEATS_PER_SHOWTIME } from './backend/booking-core.mjs';
 import { formatCardholderName, formatCardNumber, formatExpiry, validateDemoCard } from './backend/payment-core.mjs';
-import { kzDateKey } from './backend/date-core.mjs';
+import { formatKzDateKey, kzDateKey } from './backend/date-core.mjs';
 'use strict';
 
 // KinoBilet оқу демосы: барлық бронь осы құрылғының localStorage қоймасында сақталады.
@@ -97,8 +97,8 @@ function todayKey(offset=0) {
   return kzDateKey(Date.now() + offset * 86400000);
 }
 const days = [todayKey()];
-const dateLabel = key => new Intl.DateTimeFormat('kk-KZ',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(key));
-const fullDateLabel = key => new Intl.DateTimeFormat('kk-KZ',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
+const dateLabel = key => formatKzDateKey(key);
+const fullDateLabel = key => formatKzDateKey(key,{includeYear:true});
 const money = value => new Intl.NumberFormat('kk-KZ').format(value)+' ₸';
 let activeDay=days[0], booking=null, pending=false;
 
