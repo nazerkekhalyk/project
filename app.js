@@ -1,7 +1,7 @@
 import { accountConflict, accountStorageKey, createPasswordRecord, findAccount, validatePassword, validateRegistration, verifyPassword } from './backend/account-core.mjs';
 import { canAddSeats, countSeatsForShowtime, MAX_SEATS_PER_SHOWTIME } from './backend/booking-core.mjs';
 import { formatCardholderName, formatCardNumber, formatExpiry, validateDemoCard } from './backend/payment-core.mjs';
-import { formatKzDateKey, kzDateKey } from './backend/date-core.mjs';
+import { formatKzDateKey, kzDateKey } from './backend/date-core.mjs?v=20261208-3';
 'use strict';
 
 // KinoBilet оқу демосы: барлық бронь осы құрылғының localStorage қоймасында сақталады.
