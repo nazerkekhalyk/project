@@ -1,7 +1,7 @@
 import { accountConflict, accountStorageKey, createPasswordRecord, findAccount, validatePassword, validateRegistration, verifyPassword } from './backend/account-core.mjs';
 import { canAddSeats, countSeatsForShowtime, MAX_SEATS_PER_SHOWTIME } from './backend/booking-core.mjs';
 import { formatCardholderName, formatCardNumber, formatExpiry, validateDemoCard } from './backend/payment-core.mjs';
-import { formatKzDateKey, kzDateKey } from './backend/date-core.mjs?v=20261208-3';
+import { kzDateKey } from './backend/date-core.mjs';
 'use strict';
 
 // KinoBilet оқу демосы: барлық бронь осы құрылғының localStorage қоймасында сақталады.
@@ -97,8 +97,10 @@ function todayKey(offset=0) {
   return kzDateKey(Date.now() + offset * 86400000);
 }
 const days = [todayKey()];
-const dateLabel = key => formatKzDateKey(key);
-const fullDateLabel = key => formatKzDateKey(key,{includeYear:true});
+const MONTHS_KK=['қаңтар','ақпан','наурыз','сәуір','мамыр','маусым','шілде','тамыз','қыркүйек','қазан','қараша','желтоқсан'];
+function formatDate(key,includeYear=false){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key||''));if(!m)return 'Күн көрсетілмеген';const y=Number(m[1]),month=Number(m[2]),day=Number(m[3]),d=new Date(Date.UTC(y,month-1,day));if(d.getUTCFullYear()!==y||d.getUTCMonth()+1!==month||d.getUTCDate()!==day)return 'Күн көрсетілмеген';return `${day} ${MONTHS_KK[month-1]}${includeYear?' '+y:''}`;}
+const dateLabel=key=>formatDate(key);
+const fullDateLabel=key=>formatDate(key,true);
 const money = value => new Intl.NumberFormat('kk-KZ').format(value)+' ₸';
 let activeDay=days[0], booking=null, pending=false;
 
