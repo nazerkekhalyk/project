@@ -1,3 +1,4 @@
+import { accountConflict, accountStorageKey, createPasswordRecord, findAccount, validatePassword, validateRegistration, verifyPassword } from './backend/account-core.mjs';
 'use strict';
 
 // KinoBilet оқу демосы: барлық бронь осы құрылғының localStorage қоймасында сақталады.
@@ -72,7 +73,10 @@ for(const venue of astanaCinemas) venue.films=astanaShowtimes[venue.id]?.map(([i
 let activeCinema='evrazia';
 const ticketTypes={adult:{label:'Ересектерге',factor:1},student:{label:'Студенттік',factor:.8},child:{label:'Балаларға',factor:.7}};
 const $ = id => document.getElementById(id);
-const storageKey = 'kinobilet.bookings.v3';
+const guestStorageKey = 'kinobilet.bookings.v3';
+const localAccountsKey = 'kinobilet.accounts.v1';
+const localSessionKey = 'kinobilet.session.v1';
+const activeStorageKey = () => sessionUser?.id ? accountStorageKey(sessionUser.id) : guestStorageKey;
 const legacyKey = 'kinobilet.bookings.v1';
 const modal = $('modal');
 const apiBase = (window.KINOBILET_CONFIG?.apiBase||'').replace(/\/$/,'');
@@ -88,22 +92,22 @@ let activeDay=days[0], booking=null, pending=false;
 
 function readState() {
   let state;
-  try { state=JSON.parse(localStorage.getItem(storageKey)||'null'); }
+  try { state=JSON.parse(localStorage.getItem(activeStorageKey())||'null'); }
   catch { throw new Error('storage'); }
   if (!state || !Array.isArray(state.tickets) || !Array.isArray(state.holds)) {
     let old=[];
-    try { old=JSON.parse(localStorage.getItem(legacyKey)||'[]'); } catch { old=[]; }
+    if(!sessionUser){try { old=JSON.parse(localStorage.getItem(legacyKey)||'[]'); } catch { old=[]; }}
     state={tickets:Array.isArray(old)?old:[],holds:[]};
   }
   const before=state.holds.length;
   state.holds=state.holds.filter(h=>!h.expiresAt||h.expiresAt>Date.now());
-  if (state.holds.length!==before) localStorage.setItem(storageKey,JSON.stringify(state));
+  if (state.holds.length!==before) localStorage.setItem(activeStorageKey(),JSON.stringify(state));
   return state;
 }
-function writeState(state) { localStorage.setItem(storageKey,JSON.stringify(state)); }
+function writeState(state) { localStorage.setItem(activeStorageKey(),JSON.stringify(state)); }
 async function changeState(change) {
   const write=()=>{const state=readState();change(state);writeState(state);};
-  if (navigator.locks) return navigator.locks.request(storageKey,write);
+  if (navigator.locks) return navigator.locks.request(activeStorageKey(),write);
   write();
 }
 function showModal(title) { $('modal-title').textContent=title; if(!modal.open) modal.showModal(); }
@@ -272,22 +276,54 @@ async function apiRequest(path, options={}) {
   if(!response.ok) throw new Error(data?.error||'Сервермен байланыс болмады.');
   return data;
 }
-function renderAccountButton(){const button=$('account');if(button){button.textContent=sessionUser?sessionUser.name:'Кіру';button.hidden=!apiBase;}}
 function accountForm(mode='login'){
   const register=mode==='register';
-  showModal(register?'Тіркелу':'Аккаунтқа кіру');
-  $('modal-body').innerHTML='<form id="account-form" class="account-form">'+(register?'<label>Атыңыз<input name="name" autocomplete="name" required minlength="2" maxlength="80"></label>':'')+'<label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label><label>Құпиясөз<input name="password" type="password" autocomplete="'+(register?'new-password':'current-password')+'" required minlength="10" maxlength="128"></label><button class="primary" type="submit">'+(register?'Тіркелу':'Кіру')+'</button><p id="account-status" class="status" role="status"></p><button class="text-button" type="button" id="account-switch">'+(register?'Аккаунт бар ма? Кіру':'Аккаунт жоқ па? Тіркелу')+'</button></form>';
+  let guestTickets=0;
+  if(register&&!apiBase){try{guestTickets=JSON.parse(localStorage.getItem(guestStorageKey)||'{"tickets":[]}').tickets?.length||0;}catch{}}
+  showModal(register?'Аккаунт ашу':'Аккаунтқа кіру');
+  $('modal-body').innerHTML='<form id="account-form" class="account-form">'+(register?'<label>Атыңыз<input name="name" autocomplete="name" required minlength="2" maxlength="80"></label><label>Логин<input name="username" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]+" aria-describedby="username-hint"><small id="username-hint" class="muted">3–24 таңба: латын әріптері, сандар немесе _</small></label><label>Email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>':'<label>Логин немесе email<input name="login" autocomplete="username" required maxlength="254"></label>')+'<label>Құпиясөз<input name="password" type="password" autocomplete="'+(register?'new-password':'current-password')+'" required minlength="12" maxlength="128" aria-describedby="password-rules"></label>'+(register?'<label>Құпиясөзді қайталаңыз<input name="confirmPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>':'')+(register?'<ul id="password-rules" class="password-rules"><li data-password-rule="minLength">Кемінде 12 таңба</li><li data-password-rule="maxBytes">UTF-8 өлшемі 72 байттан аспайды</li><li data-password-rule="notCommon">Жиі қолданылатын құпиясөз емес</li></ul>':'')+(register&&guestTickets&&!apiBase?'<label class="import-guest"><input type="checkbox" id="import-guest"> Қонақ режімінде осы браузерде жасалған '+guestTickets+' билет(ті) аккаунтқа көшіру</label>':'')+'<button class="primary" type="submit">'+(register?'Тіркелу':'Кіру')+'</button><p id="account-status" class="status" role="status"></p><button class="text-button" type="button" id="account-switch">'+(register?'Аккаунт бар ма? Кіру':'Аккаунт жоқ па? Тіркелу')+'</button><p class="muted account-storage-note">'+(apiBase?'Аккаунт пен деректер серверде жеке сақталады.':'Демо аккаунт осы браузерде сақталады; басқа құрылғыға автоматты көшірілмейді.')+'</p></form>';
   $('account-switch').onclick=()=>accountForm(register?'login':'register');
-  $('account-form').onsubmit=async event=>{event.preventDefault();const status=$('account-status');const form=new FormData(event.currentTarget);const payload=Object.fromEntries(form.entries());status.textContent='';try{const data=await apiRequest('/api/auth/'+(register?'register':'login'),{method:'POST',body:JSON.stringify(payload)});sessionUser=data.user;renderAccountButton();showAccount();}catch(error){status.textContent=error.message;}};
+  if(register){
+    $('account-form').elements.password.addEventListener('input',event=>{const rules=validatePassword(event.target.value);for(const [key,ok] of Object.entries(rules)){if(key==='valid')continue;const item=$('password-rules').querySelector('[data-password-rule="'+key+'"]');if(item)item.classList.toggle('rule-valid',ok);}});
+  }
+  $('account-form').onsubmit=async event=>{
+    event.preventDefault();const status=$('account-status');const form=new FormData(event.currentTarget);const payload=Object.fromEntries(form.entries());status.textContent='';
+    try{
+      if(apiBase){
+        if(register){const check=validateRegistration(payload);if(!check.valid){status.textContent=Object.values(check.errors).join(' ');return;}const data=await apiRequest('/api/auth/register',{method:'POST',body:JSON.stringify(payload)});sessionUser=data.user;renderAccountButton();showAccount();return;}
+        const data=await apiRequest('/api/auth/login',{method:'POST',body:JSON.stringify({login:payload.login,password:payload.password})});sessionUser=data.user;renderAccountButton();showAccount();return;
+      }
+      const accounts=JSON.parse(localStorage.getItem(localAccountsKey)||'[]');
+      if(register){
+        const check=validateRegistration(payload);if(!check.valid){status.textContent=Object.values(check.errors).join(' ');return;}
+        if(accountConflict(accounts,check.normalizedUsername,check.normalizedEmail)){status.textContent='Бұл логин немесе email басқа аккаунтта тіркелген. Басқасын таңдаңыз.';return;}
+        const credential=await createPasswordRecord(payload.password);const account={id:crypto.randomUUID(),username:check.normalizedUsername,email:check.normalizedEmail,name:payload.name.trim(),...credential};accounts.push(account);localStorage.setItem(localAccountsKey,JSON.stringify(accounts));
+        if($('import-guest')?.checked){let guest={tickets:[],holds:[]};try{guest=JSON.parse(localStorage.getItem(guestStorageKey)||'{"tickets":[],"holds":[]}');}catch{}localStorage.setItem(accountStorageKey(account.id),JSON.stringify({tickets:Array.isArray(guest.tickets)?guest.tickets:[],holds:[]}));localStorage.setItem(guestStorageKey,JSON.stringify({tickets:[],holds:[]}));}
+        localStorage.setItem(localSessionKey,account.id);sessionUser={id:account.id,username:account.username,email:account.email,name:account.name,local:true};renderAccountButton();showAccount();return;
+      }
+      const account=findAccount(accounts,payload.login);
+      if(!account||!(await verifyPassword(payload.password,account))){status.textContent='Логин/email немесе құпиясөз қате.';return;}
+      localStorage.setItem(localSessionKey,account.id);sessionUser={id:account.id,username:account.username,email:account.email,name:account.name,local:true};renderAccountButton();showAccount();
+    }catch(error){status.textContent=error.message||'Аккаунтты сақтау мүмкін болмады. Браузер жадын тексеріңіз.';}
+  };
 }
+function renderAccountButton(){const button=$('account');if(button){button.textContent=sessionUser?sessionUser.name:'Кіру / тіркелу';button.hidden=false;}}
 function showAccount(){
-  if(!apiBase){showModal('Аккаунт');$('modal-body').innerHTML='<p class="account-notice">Аккаунт ашу үшін жобаның API серверін жариялау қажет. Қазір GitHub Pages нұсқасы жергілікті демо режимінде.</p>';return;}
+  if(apiBase&&!sessionUser){accountForm('login');return;}
   if(!sessionUser){accountForm('login');return;}
-  showModal('Аккаунтым');$('modal-body').innerHTML='<p><strong>'+sessionUser.name+'</strong></p><p class="muted">'+sessionUser.email+'</p><p class="muted small-note">Аккаунт арқылы тапсырыстар осы сервердегі профиліңізге байланысады.</p><button class="outline" id="logout">Аккаунттан шығу</button>';
-  $('logout').onclick=async()=>{try{await apiRequest('/api/auth/logout',{method:'POST'});}catch{}sessionUser=null;renderAccountButton();showAccount();};
+  showModal('Менің аккаунтым');const body=$('modal-body');body.replaceChildren();
+  const name=document.createElement('p');const strong=document.createElement('strong');strong.textContent=sessionUser.name;name.append(strong);
+  const login=document.createElement('p');login.className='muted';login.textContent='@'+(sessionUser.username||sessionUser.email);
+  const email=document.createElement('p');email.className='muted';email.textContent=sessionUser.email;
+  const note=document.createElement('p');note.className='muted small-note';note.textContent=sessionUser.local?'Билеттер осы демо аккаунттың браузерлік қоймасында жеке сақталады.':'Аккаунт пен билеттер серверде жеке сақталады.';
+  const logout=document.createElement('button');logout.className='outline';logout.id='logout';logout.textContent='Аккаунттан шығу';body.append(name,login,email,note,logout);
+  logout.onclick=async()=>{if(apiBase){try{await apiRequest('/api/auth/logout',{method:'POST'});}catch{}}else localStorage.removeItem(localSessionKey);sessionUser=null;renderAccountButton();showAccount();};
 }
-async function restoreAccount(){if(!apiBase)return;try{const data=await apiRequest('/api/auth/me');sessionUser=data.user;renderAccountButton();}catch{sessionUser=null;renderAccountButton();}}
-
+async function restoreAccount(){
+  if(apiBase){try{const data=await apiRequest('/api/auth/me');sessionUser=data.user;}catch{sessionUser=null;}renderAccountButton();return;}
+  try{const id=localStorage.getItem(localSessionKey);const accounts=JSON.parse(localStorage.getItem(localAccountsKey)||'[]');const account=accounts.find(item=>item.id===id);sessionUser=account?{id:account.id,username:account.username,email:account.email,name:account.name,local:true}:null;}catch{sessionUser=null;}
+  renderAccountButton();
+}
 $('close').onclick=async()=>{if(booking?.holdId){const leave=window.confirm('Тапсырыстан шығып, таңдалған орындарды босатасыз ба?');if(!leave)return;await releaseHold();}modal.close();};
 $('tickets').onclick=()=>showTickets();
 $('account').onclick=showAccount;
@@ -319,5 +355,5 @@ document.addEventListener('click',e=>{
   if(button.id==='pay-demo')startDemoPayment();
   if(button.id==='release-hold')releaseHold();
 });
-window.addEventListener('storage',e=>{if(e.key!==storageKey||!modal.open||pending)return;if(booking&&!booking.holdId){booking.selected.clear();renderBooking();}else if(!booking)showTickets();});
-renderDates();$('city').value=activeCity in cities?activeCity:'astana';updateCity();detectCity(false);renderAccountButton();restoreAccount();
+window.addEventListener('storage',e=>{if(e.key!==activeStorageKey()||!modal.open||pending)return;if(booking&&!booking.holdId){booking.selected.clear();renderBooking();}else if(!booking)showTickets();});
+renderDates();$('city').value=activeCity in cities?activeCity:'astana';updateCity();detectCity(false);restoreAccount();
