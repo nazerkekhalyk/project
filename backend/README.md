@@ -6,12 +6,12 @@ The public GitHub Pages site is static and cannot safely hold sessions, prevent 
 
 1. Install Node.js 20+ and PostgreSQL 15+.
 2. Create a database and copy `.env.example` to `.env`; fill in `DATABASE_URL`, a random `JWT_SECRET`, and `FRONTEND_ORIGIN`.
-3. Run `npm install` and `npm start` from this folder. The API creates its tables on startup.
+3. Run `npm install`, `npm test`, then `npm start` from this folder. The API creates its tables on startup.
 4. Add current cinemas, films, halls, seat codes and showtimes to the database. Do not insert invented prices into production.
 
 ## API
 
-- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `POST /api/auth/register` (unique username/email; passphrase is at least 12 characters, at most 72 UTF-8 bytes and not on the common-password blocklist; salted password hash), `POST /api/auth/login` (username or email), `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET /api/cities`, `GET /api/cinemas?city=astana`, `GET /api/showtimes?cinema=<id>&from=<ISO>&to=<ISO>`
 - `POST /api/reservations` (signed-in customer; server checks seat availability in a DB transaction)
 - `DELETE /api/reservations/:id` (cancel unpaid order and release its seats)
@@ -29,4 +29,4 @@ Reservations stay pending until explicitly cancelled or paid; they have no ten-m
 - Email/SMS provider credentials and templates before delivering tickets or one-time login links.
 - Refund and ticket-checking policies agreed with the cinema partners.
 
-The existing front end remains marked as a browser-only learning demo until a backend URL and provider credentials are configured. No real payment is claimed or simulated by this API.
+With no API URL configured, the front end supports separate local demo accounts using salted PBKDF2 password hashes and account-scoped ticket storage in that browser only. When an API URL is configured, account records and sessions are stored server-side and ticket queries are restricted by user ID. Local demo accounts do not sync to other devices. No real payment is claimed or simulated by this API.
