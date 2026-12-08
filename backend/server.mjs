@@ -8,7 +8,8 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { Pool } from 'pg';
 import { z } from 'zod';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { validatePassword } from './account-core.mjs';
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
 const required = ['DATABASE_URL', 'JWT_SECRET', 'FRONTEND_ORIGIN'];
@@ -21,27 +22,38 @@ app.use(cors({ origin: process.env.FRONTEND_ORIGIN, credentials: true, methods: 
 app.use(express.json({ limit: '32kb' }));
 app.use(cookieParser());
 const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false });
-const cookieOpts = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 7 * 24 * 60 * 60 * 1000 };
-const tokenFor = user => jwt.sign({ sub: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '7d', issuer: 'kinobilet' });
+const SESSION_MS=7*24*60*60*1000;
+const cookieOpts = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_MS };
+const tokenFor = (user,jti) => jwt.sign({ sub: user.id, email: user.email, jti }, process.env.JWT_SECRET, { expiresIn: '7d', issuer: 'kinobilet' });
+async function issueSession(user,res){const sid=randomUUID();const expiresAt=new Date(Date.now()+SESSION_MS);await pool.query('INSERT INTO sessions(sid,user_id,expires_at) VALUES($1,$2,$3)',[sid,user.id,expiresAt]);res.cookie('kb_session',tokenFor(user,sid),cookieOpts);}
+function passwordIsAllowed(password){return validatePassword(password).valid;}
 const auth = async (req, res, next) => {
-  try { const token = req.cookies.kb_session; if (!token) return res.status(401).json({ error: 'Кіру қажет.' }); const payload = jwt.verify(token, process.env.JWT_SECRET, { issuer: 'kinobilet' }); const result = await pool.query('SELECT id,email,name FROM users WHERE id=$1', [payload.sub]); if (!result.rowCount) return res.status(401).json({ error: 'Сеанс аяқталды.' }); req.user = result.rows[0]; next(); }
-  catch { res.status(401).json({ error: 'Сеанс жарамсыз немесе аяқталған.' }); }
+  try {
+    const token=req.cookies.kb_session;if(!token)return res.status(401).json({error:'Кіру қажет.'});
+    const payload=jwt.verify(token,process.env.JWT_SECRET,{issuer:'kinobilet'});
+    const result=await pool.query('SELECT u.id,u.email,u.username,u.name FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.sid=$1 AND s.user_id=$2 AND s.expires_at>now()',[payload.jti,payload.sub]);
+    if(!result.rowCount)return res.status(401).json({error:'Сеанс аяқталды.'});req.user=result.rows[0];next();
+  }catch{res.status(401).json({error:'Сеанс жарамсыз немесе аяқталған.'});}
 };
-const emailSchema = z.string().trim().email().max(254).transform(v => v.toLowerCase());
-const authSchema = z.object({ email: emailSchema, password: z.string().min(10).max(128), name: z.string().trim().min(2).max(80).optional() });
-app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1'); res.json({ ok:true, service:'KinoBilet API' }); } catch { res.status(503).json({ ok:false }); } });
-app.post('/api/auth/register', authLimit, async (req,res) => {
-  const parsed=authSchema.safeParse(req.body); if (!parsed.success) return res.status(400).json({ error:'Email, аты және кемі 10 таңбалы құпиясөз қажет.' });
-  const {email,password,name}=parsed.data;
-  try { const hash=await bcrypt.hash(password,12); const {rows}=await pool.query('INSERT INTO users(email,name,password_hash) VALUES($1,$2,$3) RETURNING id,email,name',[email,name||email.split('@')[0],hash]); res.cookie('kb_session',tokenFor(rows[0]),cookieOpts).status(201).json({user:rows[0]}); }
-  catch(e) { if(e.code==='23505') return res.status(409).json({error:'Бұл email тіркелген.'}); res.status(500).json({error:'Тіркелу аяқталмады.'}); }
+const emailSchema=z.string().trim().email().max(254).transform(v=>v.toLowerCase());
+const usernameSchema=z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,24}$/).refine(value=>!['admin','support','kinobilet','root'].includes(value));
+const passwordSchema=z.string().min(12).max(128).refine(value=>Buffer.byteLength(value,'utf8')<=72,'Құпиясөз тым ұзын. UTF-8 өлшемі 72 байттан аспауы керек.').refine(passwordIsAllowed,'Жиі қолданылатын құпиясөзді таңдамаңыз.');
+const authSchema=z.object({username:usernameSchema,email:emailSchema,password:passwordSchema,name:z.string().trim().min(2).max(80)});
+app.get('/api/health',async(_req,res)=>{try{await pool.query('SELECT 1');res.json({ok:true,service:'KinoBilet API'});}catch{res.status(503).json({ok:false});}});
+app.post('/api/auth/register',authLimit,async(req,res)=>{
+  const parsed=authSchema.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Логин, email, аты немесе құпиясөз шарттарын тексеріңіз.'});
+  const {username,email,password,name}=parsed.data;
+  try{const hash=await bcrypt.hash(password,12);const {rows}=await pool.query('INSERT INTO users(username,email,name,password_hash) VALUES($1,$2,$3,$4) RETURNING id,username,email,name',[username,email,name,hash]);await issueSession(rows[0],res);res.status(201).json({user:rows[0]});}
+  catch(e){if(e.code==='23505')return res.status(409).json({error:'Бұл логин немесе email тіркеліп қойған.'});res.status(500).json({error:'Тіркелу аяқталмады.'});}
 });
-app.post('/api/auth/login', authLimit, async (req,res) => {
-  const parsed=authSchema.omit({name:true}).safeParse(req.body); if(!parsed.success) return res.status(400).json({error:'Email мен құпиясөзді тексеріңіз.'});
-  const {rows}=await pool.query('SELECT id,email,name,password_hash FROM users WHERE email=$1',[parsed.data.email]); if(!rows[0]||!(await bcrypt.compare(parsed.data.password,rows[0].password_hash))) return res.status(401).json({error:'Email немесе құпиясөз қате.'}); const {password_hash,...user}=rows[0]; res.cookie('kb_session',tokenFor(user),cookieOpts).json({user});
+app.post('/api/auth/login',authLimit,async(req,res)=>{
+  const parsed=z.object({login:z.string().trim().min(3).max(254),password:z.string().min(1).max(128)}).safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Логин немесе email мен құпиясөзді енгізіңіз.'});
+  const login=parsed.data.login.toLowerCase();const {rows}=await pool.query('SELECT id,username,email,name,password_hash FROM users WHERE email=$1 OR username=$1',[login]);
+  if(!rows[0]||!(await bcrypt.compare(parsed.data.password,rows[0].password_hash)))return res.status(401).json({error:'Логин/email немесе құпиясөз қате.'});
+  const {password_hash,...user}=rows[0];await issueSession(user,res);res.json({user});
 });
-app.post('/api/auth/logout', (_req,res) => res.clearCookie('kb_session',{...cookieOpts,maxAge:undefined}).status(204).end());
-app.get('/api/auth/me', auth, (req,res) => res.json({user:req.user}));
+app.post('/api/auth/logout',async(req,res)=>{try{const payload=jwt.verify(req.cookies.kb_session||'',process.env.JWT_SECRET,{issuer:'kinobilet'});if(payload.jti)await pool.query('DELETE FROM sessions WHERE sid=$1',[payload.jti]);}catch{}res.clearCookie('kb_session',{...cookieOpts,maxAge:undefined}).status(204).end();});
+app.get('/api/auth/me',auth,(req,res)=>res.json({user:req.user}));
 app.get('/api/cities', async (_req,res) => { const {rows}=await pool.query('SELECT id,name_kk FROM cities ORDER BY name_kk'); res.json(rows); });
 app.get('/api/cinemas', async (req,res) => { const city=z.string().min(2).max(40).safeParse(req.query.city); if(!city.success) return res.status(400).json({error:'Қаланы көрсетіңіз.'}); const {rows}=await pool.query('SELECT id,name,address,data_source FROM cinemas WHERE city_id=$1 ORDER BY name',[city.data]); res.json(rows); });
 app.get('/api/showtimes', async (req,res) => { const parsed=z.object({cinema:z.string().min(2).max(100),from:z.coerce.date(),to:z.coerce.date()}).safeParse(req.query); if(!parsed.success) return res.status(400).json({error:'Кинотеатр мен күн аралығын көрсетіңіз.'}); const {rows}=await pool.query(`SELECT s.id,s.starts_at,s.price_kzt,f.id film_id,f.title_kk,f.title_original,f.genre,f.duration_minutes,f.age_rating,f.poster_url,h.name hall,c.id cinema_id,c.name cinema,c.address FROM showtimes s JOIN films f ON f.id=s.film_id JOIN halls h ON h.id=s.hall_id JOIN cinemas c ON c.id=h.cinema_id WHERE c.id=$1 AND s.starts_at >= $2 AND s.starts_at < $3 ORDER BY s.starts_at`,[parsed.data.cinema,parsed.data.from,parsed.data.to]); res.json(rows); });
@@ -64,5 +76,5 @@ app.post('/api/refunds/:ticketCode', auth, async (req,res) => { const result=awa
 app.post('/api/staff/tickets/:code/redeem', async (req,res) => { if(!process.env.STAFF_API_KEY||req.get('authorization')!==`Bearer ${process.env.STAFF_API_KEY}`) return res.status(401).json({error:'Қызметкер рұқсаты қажет.'}); const {rows}=await pool.query(`UPDATE tickets SET redeemed_at=now() WHERE public_code=$1 AND redeemed_at IS NULL RETURNING public_code,redeemed_at`,[req.params.code]); if(!rows[0]) return res.status(409).json({error:'Билет табылмады немесе бұрын қолданылған.'}); res.json({valid:true,ticket:rows[0]}); });
 app.use((err,_req,res,_next)=>{ console.error(err); res.status(500).json({error:'Ішкі қате.'}); });
 const port=Number(process.env.PORT||3000);
-const init=async()=>{await pool.query(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));app.listen(port,()=>console.log(`KinoBilet API listening on ${port}`));};
+const init=async()=>{await pool.query(await readFile(new URL('./schema.sql',import.meta.url),'utf8'));await pool.query('DELETE FROM sessions WHERE expires_at<=now()');app.listen(port,()=>console.log(`KinoBilet API listening on ${port}`));};
 init().catch(error=>{console.error('Startup failed',error);process.exit(1);});
