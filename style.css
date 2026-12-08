@@ -24,3 +24,4 @@ dialog.checkout-modal{width:min(920px,calc(100% - 24px));padding:26px}.checkout-
 
 .password-rules{margin:0;padding:0 0 0 20px;color:var(--muted);font-size:11px}.password-rules li{padding:2px 0}.password-rules .rule-valid{color:#8fe0ac}.password-rules .rule-valid::marker{color:#8fe0ac}.account-storage-note{font-size:11px;line-height:1.5}.import-guest{display:flex!important;grid-template-columns:auto 1fr;align-items:start;gap:8px}.import-guest input{width:auto!important;margin-top:4px}
 .ticket-status{display:inline-block;margin:8px 0;padding:5px 9px;border:1px solid #3e7155;border-radius:999px;background:#173326;color:#a9edc3;font-size:12px;font-weight:750}
+.poster--aitmatov{background-image:linear-gradient(0deg,#090a0ce8,transparent 68%),url("https://ru.kabar.kg/media/images/WhatsApp_Image_2025-10-07_at_09.1.2e16d0ba.fill-1200x630.jpg");background-position:center 25%;background-size:cover}
