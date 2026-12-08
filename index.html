@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=account-20261208-2">
+  <link rel="stylesheet" href="style.css?v=today-aitmatov-20261208">
   <script defer src="config.js"></script>
-  <script type="module" src="app.js?v=account-20261208-2"></script>
+  <script type="module" src="app.js?v=today-aitmatov-20261208"></script>
 </head>
 <body>
   <a class="skip-link" href="#films">Негізгі мазмұнға өту</a>
@@ -25,11 +25,11 @@
   </header>
   <main id="home" class="wrap">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy"><p class="label"><span class="live-dot"></span> <span id="hero-city">АСТАНА · 3 ЖЕЛТОҚСАН 2026 АФИШАСЫ</span></p><h1 id="hero-title">Кино кеші<br><em>осы жерден басталады</em></h1><p class="hero-meta">Қазақстан киносы <span>·</span> Әлемдік премьералар <span>·</span> Өз орныңыз</p><p class="intro">Қалаңызды таңдап, қазір кинотеатрларда көрсетіліп жатқан фильмдерді қараңыз.</p><a class="primary hero-cta" href="#films">Афишаны көру <span aria-hidden="true">→</span></a><div class="hero-foot"><span>◷ Билет рәсімдеу — бірнеше қадам</span><span id="hero-cinema">⌖ Евразия Cinema7</span></div></div>
+      <div class="hero-copy"><p class="label"><span class="live-dot"></span> <span id="hero-city">АСТАНА · БҮГІНГІ АФИША</span></p><h1 id="hero-title">Кино кеші<br><em>осы жерден басталады</em></h1><p class="hero-meta">Қазақстан киносы <span>·</span> Әлемдік премьералар <span>·</span> Өз орныңыз</p><p class="intro">Қалаңызды таңдап, қазір кинотеатрларда көрсетіліп жатқан фильмдерді қараңыз.</p><a class="primary hero-cta" href="#films">Афишаны көру <span aria-hidden="true">→</span></a><div class="hero-foot"><span>◷ Билет рәсімдеу — бірнеше қадам</span><span id="hero-cinema">⌖ Евразия Cinema7</span></div></div>
     </section>
     <section id="films" class="schedule" aria-labelledby="film-title">
-      <div class="section-title"><div><p class="label">ҚАЗІР ПРОКАТТА · 03.12.2026 ЖАҒДАЙЫ БОЙЫНША</p><h2 id="film-title"><span id="city-name">Астана</span> афишасы</h2></div><span class="cinema-chip"><span aria-hidden="true">⌖</span> <span id="cinema-name">Еуразия Cinema7</span></span></div>
-      <p class="schedule-note">Әр кинотеатрдың сеансы мен бағасы бөлек көрсетіледі. Кесте 2026 жылғы 3 желтоқсандағы жария афишаға негізделген; бронь — оқу демосы. <span id="schedule-source">Сайт ішіндегі оқу броні</span></p>
+      <div class="section-title"><div><p class="label">ҚАЗІР ПРОКАТТА · <span id="today-date">БҮГІН</span></p><h2 id="film-title"><span id="city-name">Астана</span> афишасы</h2></div><span class="cinema-chip"><span aria-hidden="true">⌖</span> <span id="cinema-name">Еуразия Cinema7</span></span></div>
+      <p class="schedule-note">Күн бүгінгі күнмен автоматты белгіленеді. Сеанс кестесі мен бронь оқу демосына арналған; нақты уақыт пен бағаны кинотеатрдан тексеріңіз. <span id="schedule-source">Сайт ішіндегі оқу броні</span></p>
       <div class="filters"><div class="location-tools"><label class="filter-select"><span class="sr-only">Қаланы таңдаңыз</span><select id="city"><option value="astana">Астана</option><option value="almaty">Алматы</option><option value="shymkent">Шымкент</option><option value="kostanay">Қостанай</option></select></label><button class="outline" id="locate-me" type="button">⌖ Орналасқан жерімді анықтау</button></div><p id="location-status" class="location-status" role="status">Қаланы өзіңіз таңдаңыз немесе орналасқан жерді анықтауға рұқсат беріңіз.</p><label class="filter-select"><span class="sr-only">Кинотеатрды таңдаңыз</span><select id="cinema" aria-label="Кинотеатр"></select></label><div id="dates" role="group" aria-label="Афиша күні"></div><label class="filter-select"><span class="sr-only">Фильм жанрын сүзу</span><select id="genre"><option value="">Барлық жанр</option><option>Комедия</option><option>Драма</option><option>Фантастика</option><option>Анимация</option></select></label></div>
       <div class="films" id="film-grid" aria-live="polite"></div>
     </section>
