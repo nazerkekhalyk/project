@@ -1,10 +1,15 @@
 CREATE TABLE IF NOT EXISTS users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email text NOT NULL UNIQUE,
+  username text,
   name text NOT NULL,
   password_hash text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS username text;
+UPDATE users SET username=lower(split_part(email,'@',1)) || '_' || left(replace(id::text,'-',''),6) WHERE username IS NULL OR username='';
+ALTER TABLE users ALTER COLUMN username SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(username);
 CREATE TABLE IF NOT EXISTS cities (
   id text PRIMARY KEY,
   name_kk text NOT NULL
