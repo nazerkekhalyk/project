@@ -1,11 +1,13 @@
 import { accountConflict, accountStorageKey, createPasswordRecord, findAccount, validatePassword, validateRegistration, verifyPassword } from './backend/account-core.mjs';
 import { canAddSeats, countSeatsForShowtime, MAX_SEATS_PER_SHOWTIME } from './backend/booking-core.mjs';
 import { formatCardholderName, formatCardNumber, formatExpiry, validateDemoCard } from './backend/payment-core.mjs';
+import { kzDateKey } from './backend/date-core.mjs';
 'use strict';
 
 // KinoBilet оқу демосы: барлық бронь осы құрылғының localStorage қоймасында сақталады.
 const cities={
   astana:{label:'Астана',cinema:'Еуразия Cinema7',source:'https://kz.kinoafisha.info/astana/cinema/8326201/schedule/',films:[
+    {id:'aitmatov',title:'Айтматов',genre:'Биография · Драма',age:16,times:['17:20','19:30'],prices:[1500,1500]},
     {id:'bauyr',title:'Бауыр',genre:'Комедия',duration:105,age:12,times:['16:20'],prices:[3000]},
     {id:'harvest',title:'Голодные игры: Рассвет Жатвы',genre:'Фантастика · Шытырман оқиға',duration:150,age:16,times:['16:10','21:10'],prices:[3000,3400]},
     {id:'zamanback',title:'Заманback 2',genre:'Комедия',duration:105,age:18,times:['13:55'],prices:[3000]},
@@ -47,27 +49,35 @@ let activeCity=localStorage.getItem('kinobilet.city')||'astana';
 const astanaCinemas=[
   ['arman-asia','Arman Asia Park','левый берег, ТРЦ Asia Park','8327987',3200],['arsenal','Arsenal','ул. Ы. Алтынсарин, 4','8327134',1800],['aru','Aru Cinema','ул. Жансугурова, 8/1, ТРЦ Arujan','8327632',2000],['chaplin-khan','Chaplin Khan Shatyr','пр. Туран, 37, ТРЦ Хан Шатыр','8327135',2000],['chaplin-mega','Chaplin MEGA Silk Way','пр. Кабанбай батыра, 62','8326195',1700],['dostar','Dostar Cinema','пр. Нұрғиса Тілендиев, 12','8329856',null],['grand','Grand Cinema','ул. Ахмет Байтурсынулы, 34','8331669',1700],['kinopark-keruencity','Kinopark 6 Keruencity','ТРЦ Keruencity, шоссе Коргалжын','8326197',1000],['kinopark-keruen','Kinopark 7 IMAX Keruen','ТРЦ Keruen, ул. Достык, 9','8326196',2000],['kinopark-saryarka','Kinopark 8 IMAX Saryarka','ТРЦ Сарыарка, пр. Туран, 24','8326198',2000],['open-sky','Open Sky cinema','ул. Сарайшык, 13/6','8329772',null],['paramount','Paramount','ул. Кайыма Мухамедханова, 6','8329927',null],['arman-3d','Арман 3D','пр. Кабанбай Батыра, 21, Asia Park','8326199',null],['arsenal-3d','Арсенал 3D','ул. Ы. Алтынсарина, 4','8326200',null],['evrazia','Евразия Cinema7','ул. Петрова, 24','8326201',3000],['kazmedia','Киноконцертный зал «КазМедиа Холл»','ул. Кунаева, 4','8328301',null]
 ].map(([id,name,address,page,min])=>({id,name,address,min,source:`https://kz.kinoafisha.info/astana/cinema/${page}/schedule/`}));
-// 2026-12-03 күнгі жарияланған сеанс кестелері. Уақыт пен баға кинотеатрға жеке беріледі.
+// Күнделікті демо кесте. 2026-12-08 күні расталған Астана сеанстары қосылды.
 const astanaShowtimes={
   'arman-asia':[
+    ['aitmatov','Айтматов','Биография · Драма',16,['15:20','19:20'],[1500,1500]],
     ['bauyr','Бауыр','Комедия',12,['13:45'],[1700]],['harvest','Голодные игры: Рассвет Жатвы','Фантастика',16,['15:15','18:20'],[3000,5000]],['kulpash','Күлпәш','Драма',16,['14:40','16:50','19:00','21:00','23:10'],[1700,1700,2000,2000,2000]],['operation-ui','Операция «Үй»','Комедия · Драма',14,['11:00','18:40','23:30'],[2200,3200,3200]],['psychologist','Психолог','Комедия',16,['19:30','21:30'],[2000,2000]],['sonya','Соңыра','Драма',12,['12:35','20:10'],[1700,2000]],['remember','Ұмытпа','Драма',12,['10:00','13:20'],[1700,1700]]
   ],
+  'dostar':[['aitmatov','Айтматов','Биография · Драма',16,['14:25'],[2200]]],
+  'grand':[['aitmatov','Айтматов','Биография · Драма',16,['19:00'],[2600]]],
   'chaplin-khan':[
     ['harvest','Голодные игры: Рассвет Жатвы','Фантастика',16,['10:40','12:50','16:25','20:40','22:45'],[1700,1800,1700,1800,1700]],['kulpash','Күлпәш','Драма',16,['12:35','18:50','23:50'],[1700,1700,1700]],['operation-ui','Операция «Үй»','Комедия · Драма',14,['12:45','17:00','19:30','22:00'],[2400,3200,4000,4000]],['psychologist','Психолог','Комедия',16,['10:45'],[1500]],['sonya','Соңыра','Драма',12,['14:25','20:45'],[1700,1700]],['remember','Ұмытпа','Драма',12,['13:35'],[1800]]
   ],
   'chaplin-mega':[
+    ['aitmatov','Айтматов','Биография · Драма',16,['19:35'],[3100]],
     ['operation-ui','Операция «Үй»','Комедия · Драма',14,['10:30','12:15','19:05','20:15','22:10'],[2000,2400,3800,3800,3800]],['paper-tiger','Бумажный тигр','Триллер · Драма',18,['14:15','16:45','22:05','00:05'],[3000,3000,3800,3500]],['sonya','Соңыра','Драма',12,['13:25','20:45'],[2400,1700]]
   ],
   'kinopark-keruencity':[
+    ['aitmatov','Айтматов','Биография · Драма',16,['16:50','21:10','23:20'],[1700,1700,1700]],
     ['harvest','Голодные игры: Рассвет Жатвы','Фантастика',16,['13:10','14:40','16:20','19:30','22:40'],[2000,2200,2200,2500,2500]],['kulpash','Күлпәш','Драма',16,['19:10','20:00','21:20','22:10','23:30'],[2500,2500,2500,2500,2500]],['operation-ui','Операция «Үй»','Комедия · Драма',14,['11:50','16:00','18:10','20:20','22:30','23:40'],[2600,3100,3500,3500,3500,3500]],['psychologist','Психолог','Комедия',16,['21:30'],[2500]],['sonya','Соңыра','Драма',12,['14:40','16:50'],[2200,2200]],['remember','Ұмытпа','Драма',12,['10:30'],[2000]]
   ],
   'kinopark-keruen':[
+    ['aitmatov','Айтматов','Биография · Драма',16,['19:20','21:30','23:40'],[1700,1700,1700]],
     ['harvest','Голодные игры: Рассвет Жатвы','Фантастика',16,['13:20','16:20','17:10','19:20','20:30','22:30'],[2000,2200,2200,2500,2500,2500]],['kulpash','Күлпәш','Драма',16,['18:40','19:50','21:00','21:50','23:10'],[2500,2500,2500,2500,2500]],['operation-ui','Операция «Үй»','Комедия · Драма',14,['12:10','14:20','16:30','20:20','00:20'],[2600,3100,3100,3500,3100]],['psychologist','Психолог','Комедия',16,['18:20','22:20'],[2500,2500]],['sonya','Соңыра','Драма',12,['00:00'],[2200]],['remember','Ұмытпа','Драма',12,['11:30'],[2000]]
   ],
   'arsenal':[
+    ['aitmatov','Айтматов','Биография · Драма',16,['17:55','21:35'],[2000,2200]],
     ['kolotun','Колотун и волшебное королевство','Анимация',6,['10:20','14:30','17:05'],[600,600,600]],['cat-hat','Кот в шляпе','Анимация · Комедия',6,['10:25'],[600]],['penguin','Приключения пингвинёнка','Анимация',6,['10:25','12:10'],[600,600]],['dog','Дворняшка','Анимация · Комедия',6,['10:30','12:20','14:20'],[600,600,600]],['turbosaurs','Турбозавры. Суперфильм','Анимация',6,['10:40','13:00','13:40'],[600,600,600]]
   ],
   'kinopark-saryarka':[
+    ['aitmatov','Айтматов','Биография · Драма',16,['18:30','20:50','23:00'],[1700,1700,1700]],
     ['harvest','Голодные игры: Рассвет Жатвы','Фантастика',16,['14:10','17:20','20:30','23:40'],[2200,2200,2500,2500]],['kulpash','Күлпәш','Драма',16,['19:40','21:50'],[2500,2500]],['operation-ui','Операция «Үй»','Комедия · Драма',14,['11:10','13:20','15:30','17:40','19:50','22:00','00:10'],[2600,2600,3100,3100,3500,3500,3100]],['psychologist','Психолог','Комедия',16,['14:50','18:50'],[2200,2500]],['sonya','Соңыра','Драма',12,['12:30','23:50'],[2000,2500]],['remember','Ұмытпа','Драма',12,['11:30'],[2000]]
   ]
 };
@@ -84,11 +94,11 @@ const modal = $('modal');
 const apiBase = (window.KINOBILET_CONFIG?.apiBase||'').replace(/\/$/,'');
 let sessionUser = null;
 function todayKey(offset=0) {
-  const local = new Date(Date.now() + 5*3600000 + offset*86400000);
-  return local.toISOString().slice(0,10);
+  return kzDateKey(Date.now() + offset * 86400000);
 }
-const days = ['2026-12-03'];
+const days = [todayKey()];
 const dateLabel = key => new Intl.DateTimeFormat('kk-KZ',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(key));
+const fullDateLabel = key => new Intl.DateTimeFormat('kk-KZ',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(key+'T00:00:00Z'));
 const money = value => new Intl.NumberFormat('kk-KZ').format(value)+' ₸';
 let activeDay=days[0], booking=null, pending=false;
 
@@ -124,7 +134,7 @@ function occupied(b,state) {
   return new Set([...(fixed[b.film.id]||[]),...state.tickets.filter(t=>t.session===key).flatMap(t=>t.seats),...state.holds.filter(h=>h.session===key && h.id!==b.holdId).flatMap(h=>h.seats)]);
 }
 function renderDates() {
-  $('dates').innerHTML='<span class="day date-verified">3 желтоқсан · тексерілген күн</span>';
+  $('dates').innerHTML='<button type="button" class="day date-verified" data-day="'+activeDay+'" aria-pressed="true">Бүгін · '+fullDateLabel(activeDay)+'</button>';
 }
 function selectedFilms(){
   if(activeCity==='astana'){
@@ -139,7 +149,7 @@ function renderFilms() {
   const genre=$('genre').value;
   const filtered=films.filter(f=>!genre||f.genre.includes(genre));
   if(!films.length){$('film-grid').innerHTML='<p class="empty">Бұл кинотеатрдың тексерілген сеанс кестесі қазір жоқ. Жаңартылған афиша қосылғанда осында көрсетіледі.</p>';return;}
-  $('film-grid').innerHTML=filtered.length?filtered.map(f=>'<article class="card"><div class="poster poster--'+f.id+'"><span>'+f.age+'+</span><strong>'+f.title+'</strong><small>'+cities[activeCity].label.toUpperCase()+' · 03.12.2026</small></div><div class="card-body"><h3>'+f.title+'</h3><p class="muted">'+f.genre+' · '+f.age+'+</p><p class="film-description">'+(f.times.length===1?'1 сеанс':f.times.length+' сеанс')+' · '+venue.name+'</p><p class="hall-label">Билет '+money(Math.min(...f.prices))+' бастап</p><div class="times">'+f.times.map((t,i)=>'<button class="time" data-film="'+f.id+'" data-time="'+t+'" data-price="'+f.prices[i]+'" aria-label="'+f.title+', '+t+'">'+t+' · '+money(f.prices[i])+'</button>').join('')+'</div></div></article>').join(''):'<p class="empty">Бұл жанрда фильм жоқ. Басқа жанрды таңдаңыз.</p>';
+  $('film-grid').innerHTML=filtered.length?filtered.map(f=>'<article class="card"><div class="poster poster--'+f.id+'"><span>'+f.age+'+</span><strong>'+f.title+'</strong><small>'+cities[activeCity].label.toUpperCase()+' · '+fullDateLabel(activeDay)+'</small></div><div class="card-body"><h3>'+f.title+'</h3><p class="muted">'+f.genre+' · '+f.age+'+</p><p class="film-description">'+(f.times.length===1?'1 сеанс':f.times.length+' сеанс')+' · '+venue.name+'</p><p class="hall-label">Билет '+money(Math.min(...f.prices))+' бастап</p><div class="times">'+f.times.map((t,i)=>'<button class="time" data-film="'+f.id+'" data-time="'+t+'" data-price="'+f.prices[i]+'" aria-label="'+f.title+', '+t+'">'+t+' · '+money(f.prices[i])+'</button>').join('')+'</div></div></article>').join(''):'<p class="empty">Бұл жанрда фильм жоқ. Басқа жанрды таңдаңыз.</p>';
 }
 function updateCity() {
   const city=cities[activeCity];
@@ -152,8 +162,9 @@ function updateCity() {
   activeCinema=select.value;
   const venue=cityCinemas.find(c=>c.id===select.value);
   $('cinema-name').textContent=venue.name;
-  $('schedule-source').textContent='Кесте күні · 03.12.2026';
-  $('hero-city').textContent=city.label.toUpperCase()+' · 3 ЖЕЛТОҚСАН 2026 АФИШАСЫ';
+  $('schedule-source').textContent='Күнтізбе бүгінгі күнді автоматты есептейді · сеанс кестесі оқу демосы';
+  $('hero-city').textContent=city.label.toUpperCase()+' · '+fullDateLabel(activeDay).toLocaleUpperCase('kk-KZ')+' АФИШАСЫ';
+  $('today-date').textContent=fullDateLabel(activeDay);
   $('hero-cinema').textContent='⌖ '+venue.name;
   renderFilms();
 }
@@ -166,7 +177,7 @@ function renderBooking() {
   const used=countSeatsForShowtime([...state.tickets,...state.holds],sessionKey(b));
   const accountSlots=Math.max(0,MAX_SEATS_PER_SHOWTIME-used);
   const limitReached=used+b.selected.size>=MAX_SEATS_PER_SHOWTIME;
-  $('modal-body').innerHTML='<h3>'+b.film.title+'</h3><p class="muted">3 желтоқсан 2026 · '+b.time+' · '+b.venue+' · билет '+money(b.basePrice)+' бастап</p><p class="ticket-type-title">Билет санатын таңдап, залдан орындарды белгілеңіз</p><div class="ticket-types" role="group" aria-label="Билет санаты">'+Object.entries(ticketTypes).map(([key,type])=>'<button class="type-button" data-type="'+key+'" aria-pressed="'+(b.activeType===key)+'"><strong>'+type.label+'</strong><small>'+money(Math.round(b.basePrice*type.factor))+' / орын</small></button>').join('')+'</div>'+(b.studentPrompt?'<section class="student-warning" role="alert"><strong>Студенттік билет туралы ескерту</strong><p>Студенттік баға бойынша кіру үшін жарамды студенттік куәлікті кинотеатрда көрсету міндетті.</p><div><button class="primary" data-student-confirm>Түсіндім, студенттік билет бар</button> <button class="outline" data-student-cancel>Бас тарту</button></div></section>':'')+'<div class="screen">ЭКРАН</div><p class="hall-label">Зал 1 · оқу жобасының орын сызбасы</p><div class="seatmap" aria-label="Залдағы орындар">'+seats.map(s=>'<button class="seat" data-seat="'+s+'" aria-pressed="'+b.selected.has(s)+'" '+(blocked.has(s)||(!b.selected.has(s)&&limitReached)?'disabled':'')+' aria-label="'+s+' орны'+(b.selected.has(s)?', '+ticketTypes[b.selected.get(s)].label:'')+(blocked.has(s)?', бос емес':'')+'">'+s+'</button>').join('')+'</div><p class="legend">Бос · Таңдалған · Бос емес</p><p class="muted small-note">Бір аккаунт бір сеансқа ең көбі 5 орын ала алады. Осы сеанста қалғаны: '+Math.max(0,accountSlots-b.selected.size)+'.</p><div class="confirm"><div id="total" aria-live="polite"></div><button class="primary" id="confirm">Төлемге өту</button></div><p class="status" id="status" role="status">Оқу демосы: нақты төлем алынбайды. Студенттік билетке студенттік куәлікті көрсету қажет.</p>';
+  $('modal-body').innerHTML='<h3>'+b.film.title+'</h3><p class="muted">'+fullDateLabel(b.day)+' · '+b.time+' · '+b.venue+' · билет '+money(b.basePrice)+' бастап</p><p class="ticket-type-title">Билет санатын таңдап, залдан орындарды белгілеңіз</p><div class="ticket-types" role="group" aria-label="Билет санаты">'+Object.entries(ticketTypes).map(([key,type])=>'<button class="type-button" data-type="'+key+'" aria-pressed="'+(b.activeType===key)+'"><strong>'+type.label+'</strong><small>'+money(Math.round(b.basePrice*type.factor))+' / орын</small></button>').join('')+'</div>'+(b.studentPrompt?'<section class="student-warning" role="alert"><strong>Студенттік билет туралы ескерту</strong><p>Студенттік баға бойынша кіру үшін жарамды студенттік куәлікті кинотеатрда көрсету міндетті.</p><div><button class="primary" data-student-confirm>Түсіндім, студенттік билет бар</button> <button class="outline" data-student-cancel>Бас тарту</button></div></section>':'')+'<div class="screen">ЭКРАН</div><p class="hall-label">Зал 1 · оқу жобасының орын сызбасы</p><div class="seatmap" aria-label="Залдағы орындар">'+seats.map(s=>'<button class="seat" data-seat="'+s+'" aria-pressed="'+b.selected.has(s)+'" '+(blocked.has(s)||(!b.selected.has(s)&&limitReached)?'disabled':'')+' aria-label="'+s+' орны'+(b.selected.has(s)?', '+ticketTypes[b.selected.get(s)].label:'')+(blocked.has(s)?', бос емес':'')+'">'+s+'</button>').join('')+'</div><p class="legend">Бос · Таңдалған · Бос емес</p><p class="muted small-note">Бір аккаунт бір сеансқа ең көбі 5 орын ала алады. Осы сеанста қалғаны: '+Math.max(0,accountSlots-b.selected.size)+'.</p><div class="confirm"><div id="total" aria-live="polite"></div><button class="primary" id="confirm">Төлемге өту</button></div><p class="status" id="status" role="status">Оқу демосы: нақты төлем алынбайды. Студенттік билетке студенттік куәлікті көрсету қажет.</p>';
   updateTotal();
 }
 function updateTotal(){const counts={adult:0,student:0,child:0};for(const type of booking.selected.values())counts[type]++;const sum=[...booking.selected.values()].reduce((n,type)=>n+Math.round(booking.basePrice*ticketTypes[type].factor),0);$('total').textContent=counts.adult+' ересек · '+counts.student+' студент · '+counts.child+' бала · '+money(sum);$('confirm').disabled=pending||!booking.selected.size;}
