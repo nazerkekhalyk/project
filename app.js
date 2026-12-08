@@ -1,4 +1,6 @@
 import { accountConflict, accountStorageKey, createPasswordRecord, findAccount, validatePassword, validateRegistration, verifyPassword } from './backend/account-core.mjs';
+import { canAddSeats, countSeatsForShowtime, MAX_SEATS_PER_SHOWTIME } from './backend/booking-core.mjs';
+import { formatCardholderName, formatCardNumber, formatExpiry, validateDemoCard } from './backend/payment-core.mjs';
 'use strict';
 
 // KinoBilet оқу демосы: барлық бронь осы құрылғының localStorage қоймасында сақталады.
@@ -99,9 +101,11 @@ function readState() {
     if(!sessionUser){try { old=JSON.parse(localStorage.getItem(legacyKey)||'[]'); } catch { old=[]; }}
     state={tickets:Array.isArray(old)?old:[],holds:[]};
   }
+  let keyChanged=false;
+  for(const record of [...state.tickets,...state.holds])if(record.city&&record.filmId&&record.day&&record.time){const key=showtimeKey(record.city,record.venue||'',record.filmId,record.day,record.time,record.hall||'Зал 1');if(record.session!==key){record.session=key;keyChanged=true;}}
   const before=state.holds.length;
   state.holds=state.holds.filter(h=>!h.expiresAt||h.expiresAt>Date.now());
-  if (state.holds.length!==before) localStorage.setItem(activeStorageKey(),JSON.stringify(state));
+  if (state.holds.length!==before||keyChanged) localStorage.setItem(activeStorageKey(),JSON.stringify(state));
   return state;
 }
 function writeState(state) { localStorage.setItem(activeStorageKey(),JSON.stringify(state)); }
@@ -111,7 +115,8 @@ async function changeState(change) {
   write();
 }
 function showModal(title) { $('modal-title').textContent=title; if(!modal.open) modal.showModal(); }
-function sessionKey(b) { return [b.city,b.film.id,b.day,b.time].join('/'); }
+function showtimeKey(city, venue, filmId, day, time, hall='Зал 1') { return [city,venue,filmId,day,time,hall].join('/'); }
+function sessionKey(b) { return showtimeKey(b.city,b.venue,b.film.id,b.day,b.time,b.hall||'Зал 1'); }
 function pruneHolds() { try { readState(); } catch {} }
 function occupied(b,state) {
   const fixed={};
@@ -158,7 +163,10 @@ function renderBooking() {
   const b=booking;showModal('Сеанс пен орындар');
   let state;try{state=readState();}catch{$('modal-body').textContent='Бұл браузерде жергілікті сақтау қолжетімсіз. Бронь жасау мүмкін болмады.';return;}
   const blocked=occupied(b,state);
-  $('modal-body').innerHTML='<h3>'+b.film.title+'</h3><p class="muted">3 желтоқсан 2026 · '+b.time+' · '+b.venue+' · билет '+money(b.basePrice)+' бастап</p><p class="ticket-type-title">Билет санатын таңдап, залдан орындарды белгілеңіз</p><div class="ticket-types" role="group" aria-label="Билет санаты">'+Object.entries(ticketTypes).map(([key,type])=>'<button class="type-button" data-type="'+key+'" aria-pressed="'+(b.activeType===key)+'"><strong>'+type.label+'</strong><small>'+money(Math.round(b.basePrice*type.factor))+' / орын</small></button>').join('')+'</div>'+(b.studentPrompt?'<section class="student-warning" role="alert"><strong>Студенттік билет туралы ескерту</strong><p>Студенттік баға бойынша кіру үшін жарамды студенттік куәлікті кинотеатрда көрсету міндетті.</p><div><button class="primary" data-student-confirm>Түсіндім, студенттік билет бар</button> <button class="outline" data-student-cancel>Бас тарту</button></div></section>':'')+'<div class="screen">ЭКРАН</div><p class="hall-label">Зал 1 · оқу жобасының орын сызбасы</p><div class="seatmap" aria-label="Залдағы орындар">'+seats.map(s=>'<button class="seat" data-seat="'+s+'" aria-pressed="'+b.selected.has(s)+'" '+(blocked.has(s)?'disabled':'')+' aria-label="'+s+' орны'+(b.selected.has(s)?', '+ticketTypes[b.selected.get(s)].label:'')+(blocked.has(s)?', бос емес':'')+'">'+s+'</button>').join('')+'</div><p class="legend">Бос · Таңдалған · Бос емес</p><div class="confirm"><div id="total" aria-live="polite"></div><button class="primary" id="confirm">Төлемге өту</button></div><p class="status" id="status" role="status">Оқу демосы: нақты төлем алынбайды. Студенттік билетке студенттік куәлікті көрсету қажет.</p>';
+  const used=countSeatsForShowtime([...state.tickets,...state.holds],sessionKey(b));
+  const accountSlots=Math.max(0,MAX_SEATS_PER_SHOWTIME-used);
+  const limitReached=used+b.selected.size>=MAX_SEATS_PER_SHOWTIME;
+  $('modal-body').innerHTML='<h3>'+b.film.title+'</h3><p class="muted">3 желтоқсан 2026 · '+b.time+' · '+b.venue+' · билет '+money(b.basePrice)+' бастап</p><p class="ticket-type-title">Билет санатын таңдап, залдан орындарды белгілеңіз</p><div class="ticket-types" role="group" aria-label="Билет санаты">'+Object.entries(ticketTypes).map(([key,type])=>'<button class="type-button" data-type="'+key+'" aria-pressed="'+(b.activeType===key)+'"><strong>'+type.label+'</strong><small>'+money(Math.round(b.basePrice*type.factor))+' / орын</small></button>').join('')+'</div>'+(b.studentPrompt?'<section class="student-warning" role="alert"><strong>Студенттік билет туралы ескерту</strong><p>Студенттік баға бойынша кіру үшін жарамды студенттік куәлікті кинотеатрда көрсету міндетті.</p><div><button class="primary" data-student-confirm>Түсіндім, студенттік билет бар</button> <button class="outline" data-student-cancel>Бас тарту</button></div></section>':'')+'<div class="screen">ЭКРАН</div><p class="hall-label">Зал 1 · оқу жобасының орын сызбасы</p><div class="seatmap" aria-label="Залдағы орындар">'+seats.map(s=>'<button class="seat" data-seat="'+s+'" aria-pressed="'+b.selected.has(s)+'" '+(blocked.has(s)||(!b.selected.has(s)&&limitReached)?'disabled':'')+' aria-label="'+s+' орны'+(b.selected.has(s)?', '+ticketTypes[b.selected.get(s)].label:'')+(blocked.has(s)?', бос емес':'')+'">'+s+'</button>').join('')+'</div><p class="legend">Бос · Таңдалған · Бос емес</p><p class="muted small-note">Бір аккаунт бір сеансқа ең көбі 5 орын ала алады. Осы сеанста қалғаны: '+Math.max(0,accountSlots-b.selected.size)+'.</p><div class="confirm"><div id="total" aria-live="polite"></div><button class="primary" id="confirm">Төлемге өту</button></div><p class="status" id="status" role="status">Оқу демосы: нақты төлем алынбайды. Студенттік билетке студенттік куәлікті көрсету қажет.</p>';
   updateTotal();
 }
 function updateTotal(){const counts={adult:0,student:0,child:0};for(const type of booking.selected.values())counts[type]++;const sum=[...booking.selected.values()].reduce((n,type)=>n+Math.round(booking.basePrice*ticketTypes[type].factor),0);$('total').textContent=counts.adult+' ересек · '+counts.student+' студент · '+counts.child+' бала · '+money(sum);$('confirm').disabled=pending||!booking.selected.size;}
@@ -170,10 +178,10 @@ async function createHold() {
   b.originalTotal=total;
   const hold={id:crypto.randomUUID(),session:sessionKey(b),filmId:b.film.id,filmTitle:b.film.title,city:b.city,day:b.day,time:b.time,venue:b.venue,hall:b.hall||'Зал 1',seats:[...b.selected.keys()].sort(),seatTypes,total,createdAt:Date.now(),expiresAt:null};
   try {
-    await changeState(state=>{const taken=occupied(b,state);if(hold.seats.some(s=>taken.has(s)))throw new Error('taken');state.holds.push(hold);});
+    await changeState(state=>{const taken=occupied(b,state);if(hold.seats.some(s=>taken.has(s)))throw new Error('taken');if(!canAddSeats(countSeatsForShowtime([...state.tickets,...state.holds],hold.session),hold.seats.length))throw new Error('limit');state.holds.push(hold);});
     if(modal.open&&booking===b){b.holdId=hold.id;renderPayment(hold);}
   } catch(e) {
-    if(modal.open&&booking===b){if(e.message==='taken'){b.selected.clear();renderBooking();$('status').textContent='Орын жаңадан бос емес болды. Басқа орындарды таңдаңыз.';}else $('status').textContent='Бронь жасалмады. Қайта көріңіз.';}
+    if(modal.open&&booking===b){if(e.message==='taken'){b.selected.clear();renderBooking();$('status').textContent='Орын жаңадан бос емес болды. Басқа орындарды таңдаңыз.';}else if(e.message==='limit'){renderBooking();$('status').textContent='Бұл сеанс бойынша бір аккаунтқа ең көбі 5 орын рұқсат.';}else $('status').textContent='Бронь жасалмады. Қайта көріңіз.';}
   } finally{pending=false;}
 }
 function renderPayment(hold) {
@@ -191,24 +199,23 @@ function renderPayment(hold) {
 function renderPaymentDetails(hold){
   const target=$('payment-details');if(!target)return;
   const method=$('modal-body').querySelector('input[name="paymethod"]:checked')?.value||'card';
-  if(method==='card')target.innerHTML='<div class="card-form"><label>Карта нөмірі<input id="demo-card-number" inputmode="numeric" autocomplete="off" maxlength="19" placeholder="0000 0000 0000 0000"></label><div class="card-form-row"><label>Жарамдылық мерзімі<input id="demo-card-expiry" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="АА/ЖЖ"></label><label>CVV<input id="demo-card-cvv" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="•••"></label></div><label>Карта иесінің аты<input id="demo-card-name" autocomplete="off" maxlength="60" placeholder="АТЫ ЖӨНІ"></label><p class="muted payment-hint">Бұл өрістер тек демонстрация үшін. Нақты карта деректерін жазбаңыз.</p></div>';
+  if(method==='card')target.innerHTML='<div class="card-form"><label>Карта нөмірі<input id="demo-card-number" type="text" inputmode="numeric" autocomplete="off" maxlength="19" placeholder="0000 0000 0000 0000" aria-label="Карта нөмірі"></label><div class="card-form-row"><label>Жарамдылық мерзімі<input id="demo-card-expiry" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="АА/ЖЖ" aria-label="Жарамдылық мерзімі"></label><label>CVV<input id="demo-card-cvv" type="password" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="•••" aria-label="CVV"></label></div><label>Карта иесінің аты<input id="demo-card-name" type="text" autocomplete="off" maxlength="60" placeholder="АТЫ ЖӨНІ" aria-label="Карта иесінің аты"></label><p class="muted payment-hint">Тек сынақ деректерін енгізіңіз. Карта нөмірі Luhn тексерісінен өтеді, CVV — дәл 3 цифр. Деректер сақталмайды.</p></div>';
   else if(method==='kaspi'){const ref=hold.id.replaceAll('-','').slice(0,12).toUpperCase();target.innerHTML='<div class="wallet-demo"><strong>Kaspi QR демо терезесі</strong><div class="ticket-qr demo-pay-qr">'+qrSvg(ref)+'</div><p>Бұл QR төлем қабылдамайды. «Демо төлемді жалғастыру» батырмасы нәтижені сынайды.</p></div>';}
   else target.innerHTML='<div class="wallet-demo"><strong>'+(method==='apple'?'Apple Pay':'Google Pay')+' · демо</strong><p>Төлем әмияны шақырылмайды. Келесі батырма тек оқу жобасындағы төлем қадамын көрсетеді.</p></div>';
+  const number=$('demo-card-number'),expiry=$('demo-card-expiry'),cvv=$('demo-card-cvv'),name=$('demo-card-name');
+  if(number)number.addEventListener('input',()=>{number.value=formatCardNumber(number.value);});
+  if(expiry)expiry.addEventListener('input',()=>{expiry.value=formatExpiry(expiry.value);});
+  if(cvv)cvv.addEventListener('input',()=>{cvv.value=cvv.value.replace(/\D/g,'').slice(0,3);});
+  if(name)name.addEventListener('input',()=>{name.value=formatCardholderName(name.value);});
 }
 async function startDemoPayment(){
   if(pending||!booking?.holdId)return;
   const method=$('modal-body').querySelector('input[name="paymethod"]:checked')?.value||'card';
   if(method==='card'){
-    const digits=$('demo-card-number')?.value.replace(/\D/g,'')||'';
-    const expiry=$('demo-card-expiry')?.value.trim()||'';
-    const cvv=$('demo-card-cvv')?.value.trim()||'';
-    const name=$('demo-card-name')?.value.trim()||'';
+    const card={number:$('demo-card-number')?.value||'',expiry:$('demo-card-expiry')?.value.trim()||'',cvv:$('demo-card-cvv')?.value||'',name:$('demo-card-name')?.value||''};
     const status=$('status');
-    if(!/^\d{16}$/.test(digits)){status.textContent='Карта нөміріне 16 сынақ цифрын енгізіңіз.';$('demo-card-number')?.focus();return;}
-    if(!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)){status.textContent='Мерзімді АА/ЖЖ үлгісінде енгізіңіз.';$('demo-card-expiry')?.focus();return;}
-    const [month,year]=expiry.split('/').map(Number);const now=new Date();if(year<now.getFullYear()%100||(year===now.getFullYear()%100&&month<now.getMonth()+1)){status.textContent='Картаның мерзімі өтіп кеткен.';$('demo-card-expiry')?.focus();return;}
-    if(!/^\d{3,4}$/.test(cvv)){status.textContent='CVV өрісіне 3 немесе 4 сынақ цифрын енгізіңіз.';$('demo-card-cvv')?.focus();return;}
-    if(name.length<3){status.textContent='Карта иесінің аты-жөнін енгізіңіз.';$('demo-card-name')?.focus();return;}
+    const check=validateDemoCard(card);
+    if(!check.valid){const field=Object.keys(check.errors)[0];const map={number:'demo-card-number',expiry:'demo-card-expiry',cvv:'demo-card-cvv',name:'demo-card-name'};status.textContent=check.errors[field];$(map[field])?.focus();return;}
   }
   pending=true;const button=$('pay-demo');button.disabled=true;button.textContent='Демо төлем тексеріліп жатыр…';$('status').textContent='Сынақ нәтижесі дайындалуда. Банкке сұрау жіберілмейді.';
   await new Promise(resolve=>setTimeout(resolve,900));
@@ -223,6 +230,7 @@ async function finishDemoPayment() {
       const hold=state.holds.find(h=>h.id===b.holdId);
       if(!hold||(hold.expiresAt&&hold.expiresAt<=Date.now()))throw new Error('expired');
       if(occupied(b,state).size && hold.seats.some(s=>occupied(b,state).has(s)))throw new Error('taken');
+      if(!canAddSeats(countSeatsForShowtime([...state.tickets,...state.holds],hold.session,{excludeId:hold.id}),hold.seats.length))throw new Error('limit');
       issued={code:crypto.randomUUID().slice(0,8).toUpperCase(),...hold,filmTitle:b.film.title,hall:b.hall||'Зал 1',total:b.holdTotal||hold.total,paymentMethod:$('modal-body').querySelector('input[name="paymethod"]:checked')?.value||'card',paidAt:Date.now(),status:'Оқу демосында төлем расталды'};
       state.holds=state.holds.filter(h=>h.id!==hold.id);state.tickets.push(issued);
     });
@@ -230,6 +238,7 @@ async function finishDemoPayment() {
   } catch(e) {
     if($('status'))$('status').textContent=e.message==='expired'?'Уақыт аяқталды. Орындар босатылды.':'Бронь аяқталмады. Орындар тізімін тексеріңіз.';
     if(button)button.disabled=e.message==='expired';
+    if(e.message==='limit'&&$('status'))$('status').textContent='Бұл сеанс бойынша бір аккаунтқа ең көбі 5 орын рұқсат.';
   } finally{pending=false;}
 }
 async function releaseHold() { const id=booking?.holdId;if(!id)return;try{await changeState(s=>{s.holds=s.holds.filter(h=>h.id!==id);});booking.holdId=null;booking.holdTotal=null;booking.selected.clear();renderBooking();}catch{} }
@@ -262,12 +271,13 @@ function showDemoPaymentSuccess(ticket){
 }
 function showTickets(newCode) {
   booking=null;$('modal').classList.remove('checkout-modal');showModal('Менің билеттерім');const body=$('modal-body');body.replaceChildren();
-  if(apiBase&&sessionUser){body.innerHTML='<p class="muted">Билеттер серверден жүктеліп жатыр…</p>';apiRequest('/api/tickets').then(tickets=>{body.replaceChildren();if(!tickets.length){body.innerHTML='<p class="empty">Аккаунтта билет әзірге жоқ.</p>';return;}for(const t of tickets){const card=document.createElement('article');card.className='ticket';const title=document.createElement('h3');title.textContent=t.title_kk;const details=document.createElement('p');details.textContent=new Intl.DateTimeFormat('kk-KZ',{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.starts_at))+' · '+t.cinema+' · '+t.hall;const seatsLine=document.createElement('p');seatsLine.textContent='Орындар: '+t.seats.join(', ');const price=document.createElement('p');price.textContent=money(t.total_kzt)+' · '+t.public_code;const qr=document.createElement('div');qr.className='ticket-qr';qr.innerHTML=qrSvg(t.public_code);const action=document.createElement('button');action.className='outline';action.textContent=t.status==='refund_requested'?'Қайтару сұранысы жіберілді':'Қайтаруды сұрау';action.disabled=t.status==='refund_requested';action.onclick=async()=>{action.disabled=true;try{await apiRequest('/api/refunds/'+encodeURIComponent(t.public_code),{method:'POST'});action.textContent='Қайтару сұранысы жіберілді';}catch(error){action.disabled=false;alert(error.message);}};card.append(title,details,seatsLine,price,qr,action);body.append(card);}}).catch(error=>{body.innerHTML='<p class="status">'+error.message+'</p>';});return;}
+  if(apiBase&&sessionUser){body.innerHTML='<p class="muted">Киноға бару тарихы · билеттер серверден жүктеліп жатыр…</p>';apiRequest('/api/tickets').then(tickets=>{body.replaceChildren();const heading=document.createElement('h3');heading.textContent='Киноға бару тарихы';body.append(heading);if(!tickets.length){body.innerHTML+='<p class="empty">Аккаунтта билет әзірге жоқ.</p>';return;}for(const t of tickets){const card=document.createElement('article');card.className='ticket';const title=document.createElement('h3');title.textContent=t.title_kk;const status=document.createElement('p');status.className='ticket-status';status.textContent=t.redeemed_at?'Кинотеатрда қолданылды · көрілім тарихы':new Date(t.starts_at).getTime()<Date.now()?'Сеанс өтті · тарихта':'Алдағы сеанс';const details=document.createElement('p');details.textContent=new Intl.DateTimeFormat('kk-KZ',{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.starts_at))+' · '+t.cinema+' · '+t.hall;const seatsLine=document.createElement('p');seatsLine.textContent='Орындар: '+t.seats.join(', ');const purchase=document.createElement('p');purchase.className='muted';purchase.textContent='Рәсімделді: '+new Intl.DateTimeFormat('kk-KZ',{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.issued_at));const price=document.createElement('p');price.textContent=money(t.total_kzt)+' · '+t.public_code;const qr=document.createElement('div');qr.className='ticket-qr';qr.innerHTML=qrSvg(t.public_code);const action=document.createElement('button');action.className='outline';action.textContent=t.status==='refund_requested'?'Қайтару сұранысы жіберілді':'Қайтаруды сұрау';action.disabled=t.status==='refund_requested';action.onclick=async()=>{action.disabled=true;try{await apiRequest('/api/refunds/'+encodeURIComponent(t.public_code),{method:'POST'});action.textContent='Қайтару сұранысы жіберілді';}catch(error){action.disabled=false;alert(error.message);}};card.append(title,status,details,seatsLine,purchase,price,qr,action);body.append(card);}}).catch(error=>{body.innerHTML='<p class="status">'+error.message+'</p>';});return;}
   try {
-    const tickets=readState().tickets.slice().reverse();
+    const tickets=readState().tickets.slice().sort((a,b)=>(b.paidAt||0)-(a.paidAt||0));
     if(newCode){const p=document.createElement('p');p.className='status';p.textContent='Төлем сәтті аяқталды · билет коды '+newCode+' · оқу демосы';body.append(p);}
-    if(!tickets.length){body.innerHTML+='<p class="empty">Әзірге билет жоқ. Афишадан фильм таңдап, орындарды брондаңыз.</p>';return;}
-    for(const t of tickets){const filmTitle=t.filmTitle||Object.values(cities).flatMap(c=>c.films).find(f=>f.id===t.filmId)?.title;if(!filmTitle)continue;const card=document.createElement('article');card.className='ticket';const title=document.createElement('h3');title.textContent=filmTitle;const details=document.createElement('p');details.textContent=(cities[t.city]?.label||'')+' · '+dateLabel(t.day)+' · '+t.time+' · '+(t.venue||'')+' · '+(t.hall||'Зал 1');const seatsLine=document.createElement('p');seatsLine.textContent='Орындар: '+t.seats.join(', ');const types=document.createElement('p');types.textContent=t.seatTypes?t.seats.map(s=>s+' — '+(ticketTypes[t.seatTypes[s]]?.label||'Билет')).join(' · '):t.seats.join(', ');const qr=document.createElement('div');qr.className='ticket-qr';qr.innerHTML=qrSvg(t.code);const code=document.createElement('p');code.className='ticket-code';code.textContent='Билет коды · '+t.code;const price=document.createElement('p');price.textContent=money(t.total)+' · сынақ төлемі';const cancel=document.createElement('button');cancel.className='outline';cancel.textContent='Билетті жою';cancel.addEventListener('click',async()=>{cancel.disabled=true;try{await changeState(s=>{s.tickets=s.tickets.filter(x=>x.code!==t.code);});showTickets();}catch{cancel.disabled=false;}});card.append(title,details,seatsLine,types,qr,code,price,cancel);body.append(card);}
+    const heading=document.createElement('h3');heading.textContent='Киноға бару тарихы';body.append(heading);
+    if(!tickets.length){body.innerHTML+='<p class="empty">Әзірге тарих бос. Билет алған соң фильм осында сақталады.</p>';return;}
+    for(const t of tickets){const filmTitle=t.filmTitle||Object.values(cities).flatMap(c=>c.films).find(f=>f.id===t.filmId)?.title;if(!filmTitle)continue;const card=document.createElement('article');card.className='ticket';const title=document.createElement('h3');title.textContent=filmTitle;const startsAt=new Date((t.day||activeDay)+'T'+t.time+':00+05:00');const status=document.createElement('p');status.className='ticket-status';status.textContent=startsAt.getTime()<Date.now()?'Киноға бару тарихы · сеанс өтті':'Алдағы сеанс';const details=document.createElement('p');details.textContent=(cities[t.city]?.label||'')+' · '+dateLabel(t.day)+' · '+t.time+' · '+(t.venue||'')+' · '+(t.hall||'Зал 1');const seatsLine=document.createElement('p');seatsLine.textContent='Орындар: '+t.seats.join(', ');const types=document.createElement('p');types.textContent=t.seatTypes?t.seats.map(s=>s+' — '+(ticketTypes[t.seatTypes[s]]?.label||'Билет')).join(' · '):t.seats.join(', ');const purchased=document.createElement('p');purchased.className='muted';purchased.textContent='Рәсімделді: '+new Intl.DateTimeFormat('kk-KZ',{dateStyle:'medium',timeStyle:'short'}).format(new Date(t.paidAt||t.createdAt||Date.now()));const qr=document.createElement('div');qr.className='ticket-qr';qr.innerHTML=qrSvg(t.code);const code=document.createElement('p');code.className='ticket-code';code.textContent='Билет коды · '+t.code;const price=document.createElement('p');price.textContent=money(t.total)+' · сынақ төлемі';card.append(title,status,details,seatsLine,types,purchased,qr,code,price);body.append(card);}
   }catch{body.textContent='Билеттерді осы браузерден оқу мүмкін болмады.';}
 }
 async function apiRequest(path, options={}) {
@@ -350,7 +360,7 @@ document.addEventListener('click',e=>{
   if(button.dataset.type&&!pending){if(button.dataset.type==='student'&&!booking.studentConfirmed){booking.studentPrompt=true;renderBooking();$('modal-body').querySelector('[data-student-confirm]').focus();return;}booking.activeType=button.dataset.type;renderBooking();$('modal-body').querySelector('[data-type="'+booking.activeType+'"]').focus();}
   if(button.hasAttribute('data-student-confirm')){booking.studentConfirmed=true;booking.studentPrompt=false;booking.activeType='student';renderBooking();$('modal-body').querySelector('[data-type="student"]').focus();}
   if(button.hasAttribute('data-student-cancel')){booking.studentPrompt=false;renderBooking();$('modal-body').querySelector('[data-type="student"]').focus();}
-  if(button.dataset.seat&&!pending){const s=button.dataset.seat;if(booking.selected.has(s))booking.selected.delete(s);else booking.selected.set(s,booking.activeType);renderBooking();$('modal-body').querySelector('[data-seat="'+s+'"]').focus();}
+  if(button.dataset.seat&&!pending){const s=button.dataset.seat;if(booking.selected.has(s))booking.selected.delete(s);else{const state=readState(),used=countSeatsForShowtime([...state.tickets,...state.holds],sessionKey(booking));if(!canAddSeats(used,booking.selected.size+1)){const status=$('status');if(status)status.textContent='Бұл сеанс бойынша бір аккаунтқа ең көбі 5 орын рұқсат.';return;}booking.selected.set(s,booking.activeType);}renderBooking();$('modal-body').querySelector('[data-seat="'+s+'"]').focus();}
   if(button.id==='confirm')createHold();
   if(button.id==='pay-demo')startDemoPayment();
   if(button.id==='release-hold')releaseHold();
