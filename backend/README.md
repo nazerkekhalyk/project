@@ -13,13 +13,13 @@ The public GitHub Pages site is static and cannot safely hold sessions, prevent 
 
 - `POST /api/auth/register` (unique username/email; passphrase is at least 12 characters, at most 72 UTF-8 bytes and not on the common-password blocklist; salted password hash), `POST /api/auth/login` (username or email), `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET /api/cities`, `GET /api/cinemas?city=astana`, `GET /api/showtimes?cinema=<id>&from=<ISO>&to=<ISO>`
-- `POST /api/reservations` (signed-in customer; server checks seat availability in a DB transaction)
+- `POST /api/reservations` (signed-in customer; server checks seat availability and limits each account to five seats per showing in a DB transaction)
 - `DELETE /api/reservations/:id` (cancel unpaid order and release its seats)
 - `GET /api/tickets`, `POST /api/refunds/:ticketCode`
 - `POST /api/staff/tickets/:code/redeem` (staff bearer key)
 - `POST /api/payments/:reservationId/start` (closed until Halyk merchant credentials and the provider adapter are configured)
 
-Reservations stay pending until explicitly cancelled or paid; they have no ten-minute countdown. A production operator needs an explicit policy for abandoned reservations before opening sales.
+Reservations stay pending until explicitly cancelled or paid; they have no ten-minute countdown. Tickets remain in the signed-in account's viewing history, including whether the cinema redeemed the QR code. A production operator needs an explicit policy for abandoned reservations before opening sales.
 
 ## Production dependencies still required
 
@@ -29,4 +29,4 @@ Reservations stay pending until explicitly cancelled or paid; they have no ten-m
 - Email/SMS provider credentials and templates before delivering tickets or one-time login links.
 - Refund and ticket-checking policies agreed with the cinema partners.
 
-With no API URL configured, the front end supports separate local demo accounts using salted PBKDF2 password hashes and account-scoped ticket storage in that browser only. When an API URL is configured, account records and sessions are stored server-side and ticket queries are restricted by user ID. Local demo accounts do not sync to other devices. No real payment is claimed or simulated by this API.
+With no API URL configured, the front end supports separate local demo accounts using salted PBKDF2 password hashes, account-scoped ticket history, and a five-seat-per-showing cap in that browser only. Demo card fields are formatted and validated locally (Luhn number, three digit CVV, unexpired expiry within ten years, and letter-only cardholder name); card data is not stored or sent. When an API URL is configured, account records and sessions are stored server-side and ticket queries are restricted by user ID. Local demo accounts do not sync to other devices. No real payment is claimed or simulated by this API.
