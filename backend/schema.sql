@@ -4,8 +4,10 @@ CREATE TABLE IF NOT EXISTS users (
   username text,
   name text NOT NULL,
   password_hash text NOT NULL,
+  role text NOT NULL DEFAULT 'customer' CHECK (role IN ('customer','admin')),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'customer';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS username text;
 UPDATE users SET username=lower(split_part(email,'@',1)) || '_' || left(replace(id::text,'-',''),6) WHERE username IS NULL OR username='';
 ALTER TABLE users ALTER COLUMN username SET NOT NULL;
@@ -86,4 +88,23 @@ CREATE TABLE IF NOT EXISTS sessions (
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at timestamptz NOT NULL
 );
+CREATE TABLE IF NOT EXISTS demo_ticket_records (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  public_code text NOT NULL UNIQUE,
+  session_key text NOT NULL,
+  city text NOT NULL,
+  film_id text NOT NULL,
+  film_title text NOT NULL,
+  cinema text NOT NULL,
+  hall text NOT NULL,
+  starts_at timestamptz NOT NULL,
+  seats jsonb NOT NULL,
+  ticket_types jsonb NOT NULL,
+  total_kzt integer NOT NULL CHECK (total_kzt >= 0),
+  refund_status text NOT NULL DEFAULT 'active' CHECK (refund_status IN ('active','refund_requested','cancelled')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS demo_ticket_user_session ON demo_ticket_records(user_id,session_key);
+CREATE INDEX IF NOT EXISTS demo_ticket_created ON demo_ticket_records(created_at);
 INSERT INTO cities(id,name_kk) VALUES ('astana','Астана'),('almaty','Алматы'),('shymkent','Шымкент'),('kostanay','Қостанай') ON CONFLICT DO NOTHING;
