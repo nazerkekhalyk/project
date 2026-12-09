@@ -428,14 +428,27 @@ $('assistant-form').addEventListener('submit',async event=>{
     let answer='';
     const scheduleForAssistant={date:fullDateLabel(activeDay),city:cities[activeCity]?.label||activeCity,cinema:activeCity==='astana'?(astanaCinemas.find(c=>c.id===activeCinema)?.name||'Астана кинотеатры'):cities[activeCity]?.cinema,films:selectedFilms().map(f=>({title:f.title,times:f.times,prices:f.prices}))};
     const scheduleContext=JSON.stringify(scheduleForAssistant);
-    const timeFromMatch=userText.match(/(?:с|от|бастап|кейін|после|начиная\s+с)\s*(\d{1,2})[:.](\d{2})/i);
-    const earlierScheduleQuestion=history.some(m=>m.role==='user'&&/сеанс|показ|расписан|кино|афиша|сеанстар|кесте/i.test(m.content||''));
-    if(timeFromMatch&&(/сеанс|показ|расписан|кино|афиша|сеанстар|кесте/i.test(userText)||earlierScheduleQuestion)){
-      const threshold=Number(timeFromMatch[1])*60+Number(timeFromMatch[2]);
-      const fromLabel=String(timeFromMatch[1]).padStart(2,'0')+':'+timeFromMatch[2];
-      const matchingShows=selectedFilms().flatMap(f=>f.times.map((time,index)=>({title:f.title,time,price:f.prices?.[index]})).filter(show=>{const [h,m]=show.time.split(':').map(Number);return h*60+m>=threshold;})).sort((a,b)=>a.time.localeCompare(b.time));
-      answer=matchingShows.length?'\uD83C\uDFAC '+scheduleForAssistant.city+' · '+scheduleForAssistant.cinema+' · '+scheduleForAssistant.date+'\n'+matchingShows.map(show=>'• '+show.time+' — '+show.title+(show.price?'; '+show.price.toLocaleString('ru-RU')+' ₸':'' )).join('\n'):'В выбранном городе и кинотеатре сеансов с '+fromLabel+' и позже нет. Проверьте выбранный кинотеатр или город.';
-    }else if(apiBase){
+    const conversationText=[...history.filter(m=>m.role==='user').map(m=>m.content||''),userText].join(' ').toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
+    const scheduleQuestion=/сеанс|показ|расписан|кино|афиша|уакыт|уақыт|сағат|сағ|во сколько|когда|начина|с\\s+\\d{1,2}[:.]/i.test(conversationText);
+    const timeFromMatch=conversationText.match(/(?:с|от|бастап|кейін|после|начиная\\s+с)\\s*(\\d{1,2})[:.](\\d{2})|(?:^|\\s)(\\d{1,2})[:.](\\d{2})\\s*(?:ден|дан|тен|тан)\\s*(?:бастап)?/i);
+    const hour=Number(timeFromMatch?.[1]||timeFromMatch?.[3]||0),minute=Number(timeFromMatch?.[2]||timeFromMatch?.[4]||0);
+    const threshold=timeFromMatch?hour*60+minute:null;
+    const normalizedText=conversationText.replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
+    const filmMatch=selectedFilms().map(f=>{const words=f.title.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').match(/[\\p{L}\\p{N}]+/gu)||[];const hits=words.filter(w=>w.length>2&&normalizedText.includes(w)).length;return {film:f,hits,needed:Math.min(2,words.filter(w=>w.length>2).length)};}).filter(x=>x.hits>=x.needed&&x.needed>0).sort((a,b)=>b.hits-a.hits)[0]?.film;
+    const mentionedDate=conversationText.match(/\\b(\\d{1,2})[./](\\d{1,2})[./](\\d{4})\\b/);
+    const requestedDay=mentionedDate?mentionedDate[3]+'-'+mentionedDate[2].padStart(2,'0')+'-'+mentionedDate[1].padStart(2,'0'):activeDay;
+    const scheduleFilms=filmMatch?[filmMatch]:selectedFilms();
+    const requestedDateLabel=fullDateLabel(requestedDay);
+    if(scheduleQuestion&&(timeFromMatch||filmMatch||/\\d{1,2}[./]\\d{1,2}[./]\\d{4}/.test(conversationText))){
+      if(requestedDay!==activeDay){
+        answer='Қазір сайтта '+fullDateLabel(activeDay)+' күнінің сеанстары ғана бар. '+requestedDateLabel+' күніне арналған кесте сайтта көрсетілмеген.';
+      }else{
+        const shows=scheduleFilms.flatMap(f=>f.times.map((time,index)=>({title:f.title,time,price:f.prices?.[index]})).filter(show=>{if(threshold===null)return true;const [h,m]=show.time.split(':').map(Number);return h*60+m>=threshold;})).sort((a,b)=>a.time.localeCompare(b.time));
+        const timeLabel=timeFromMatch?String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'):'';
+        const header=(filmMatch?filmMatch.title+' — ':'')+scheduleForAssistant.city+' · '+scheduleForAssistant.cinema+' · '+requestedDateLabel;
+        answer=shows.length?header+'\\n'+shows.map(show=>'• '+show.time+' — '+show.title+(show.price?'; '+show.price.toLocaleString('ru-RU')+' ₸':'' )).join('\\n'):'Бұл кинотеатрда '+(filmMatch?filmMatch.title+' фильмі бойынша ':'')+(timeFromMatch?timeLabel+'-ден бастап ':'')+'сеанстар жоқ.';
+      }
+    }    }else if(apiBase){
       const response=await apiRequest('/api/assistant',{method:'POST',body:JSON.stringify({message:question,history,...(imageData?{image:imageData}:{})})});
       answer=response.answer;
     }else{
