@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style-accessibility.css">
+  <link rel="stylesheet" href="style-assistant-refunds.css">
   <script defer src="config.js"></script>
-  <script type="module" src="app-accessibility.js"></script>
+  <script type="module" src="app-assistant-refunds.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#films">Негізгі мазмұнға өту</a>
@@ -38,5 +38,14 @@
   </main>
   <footer class="wrap"><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">K</span> Kino<b>Bilet</b></a><p>Қазақстан киноафишасы · KinoBilet</p><a href="#home">Жоғарыға ↑</a></footer>
   <dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><h2 id="modal-title"></h2><button id="close" class="outline close-button" aria-label="Терезені жабу">✕</button></div><div id="modal-body"></div></dialog>
+  <aside class="site-assistant" aria-label="KinoBilet сайты туралы көмекші">
+    <section class="assistant-panel" id="assistant-panel" hidden aria-label="Сайт көмекшісі">
+      <header class="assistant-header"><div><strong>KinoBilet көмекшісі</strong><small>Сайт пен оның ережелері туралы</small></div><button type="button" id="assistant-close" aria-label="Көмекшіні жабу">×</button></header>
+      <div class="assistant-messages" id="assistant-messages" aria-live="polite"><p class="assistant-reply">Сәлем! KinoBilet сайтындағы фильмдер, сеанстар, билеттер, жеңілдіктер және қайтару тәртібі туралы сұраңыз.</p></div>
+      <form class="assistant-form" id="assistant-form"><label class="sr-only" for="assistant-input">Сайт туралы сұрағыңыз</label><input id="assistant-input" maxlength="300" autocomplete="off" placeholder="Сайт туралы сұраңыз…" required><button type="submit" aria-label="Сұрақ жіберу">Жіберу</button></form>
+      <p class="assistant-scope">Көмекші тек осы сайт туралы жауап береді.</p>
+    </section>
+    <button class="assistant-launch" id="assistant-launch" type="button" aria-expanded="false" aria-controls="assistant-panel">✦ Сайт көмекшісі</button>
+  </aside>
 </body>
 </html>
