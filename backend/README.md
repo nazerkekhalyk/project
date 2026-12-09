@@ -5,7 +5,7 @@ The public GitHub Pages site is static and cannot safely hold sessions, prevent 
 ## Run locally
 
 1. Install Node.js 20+ and PostgreSQL 15+.
-2. Create a database and copy `.env.example` to `.env`; fill in `DATABASE_URL`, a random `JWT_SECRET`, and `FRONTEND_ORIGIN`.
+2. Create a database and copy `.env.example` to `.env`; fill in `DATABASE_URL`, a random `JWT_SECRET`, and `OPENAI_API_KEY` if you want the AI assistant enabled.
 3. Run `npm install`, `npm test`, then `npm start` from this folder. The API creates its tables on startup.
 4. Add current cinemas, films, halls, seat codes and showtimes to the database. Do not insert invented prices into production.
 
@@ -17,6 +17,7 @@ The public GitHub Pages site is static and cannot safely hold sessions, prevent 
 - `DELETE /api/reservations/:id` (cancel unpaid order and release its seats)
 - `GET /api/tickets`, `POST /api/refunds/:ticketCode`
 - `POST /api/staff/tickets/:code/redeem` (staff bearer key)
+- `POST /api/assistant` (contextual KinoBilet chat with optional PNG/JPG/WEBP screenshot; requires a private `OPENAI_API_KEY` and is rate-limited)
 - `POST /api/payments/:reservationId/start` (closed until Halyk merchant credentials and the provider adapter are configured)
 
 Reservations stay pending until explicitly cancelled or paid; they have no ten-minute countdown. Tickets remain in the signed-in account's viewing history, including whether the cinema redeemed the QR code. A production operator needs an explicit policy for abandoned reservations before opening sales.
@@ -42,3 +43,8 @@ The GitHub Pages configuration in `config.js` currently has an empty `apiBase`. 
 The repository root has `render.yaml`. In Render, create a **Blueprint** from `nazerkekhalyk/project` on branch `main` and supply `ADMIN_EMAIL` when prompted. Render builds the API and serves the site from the same origin, so its login cookie stays first-party. After deployment, open the Render URL, register using that exact email and choose your own password; the server assigns the admin role to that email. Sign in and use **Әкімші панелі**.
 
 This Blueprint selects Render's free web and database plans for a short classroom preview. Render states that free Postgres expires after 30 days; upgrade the database before then if the records must remain available. The public GitHub Pages URL remains the local-only version; use the Render URL for protected accounts and admin records. Keep `DATABASE_URL` and `JWT_SECRET` in Render's environment, never in the repository.
+
+
+## AI assistant setup
+
+The GitHub Pages build is static, so it cannot call the AI provider safely on its own. Create the Render Blueprint in the repository root and set `OPENAI_API_KEY` in Render's private environment settings. Never put that key in `config.js`, the browser, GitHub, or chat. Render serves the app and API from one origin; use the Render URL to try the assistant. Without a key, the API returns a clear not-configured message. The assistant sends the user's submitted message and optional screenshot to the OpenAI Responses API and does not store the request in the app database. API usage can incur charges on the OpenAI account.
