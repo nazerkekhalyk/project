@@ -18,8 +18,6 @@ services:
         generateValue: true
       - key: ADMIN_EMAIL
         sync: false
-      - key: FRONTEND_ORIGIN
-        value: https://nazerkekhalyk.github.io
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL
