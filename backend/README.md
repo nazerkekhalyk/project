@@ -30,3 +30,9 @@ Reservations stay pending until explicitly cancelled or paid; they have no ten-m
 - Refund and ticket-checking policies agreed with the cinema partners.
 
 With no API URL configured, the front end supports separate local demo accounts using salted PBKDF2 password hashes, account-scoped ticket history, and a five-seat-per-showing cap in that browser only. Demo card fields are formatted and validated locally (Luhn number, three digit CVV, unexpired expiry within ten years, and letter-only cardholder name); card data is not stored or sent. When an API URL is configured, account records and sessions are stored server-side and ticket queries are restricted by user ID. Local demo accounts do not sync to other devices. No real payment is claimed or simulated by this API.
+
+## Admin reporting and account history
+
+Set `ADMIN_EMAIL` in the API host environment. The matching account receives the admin role when it registers; for an existing account, restart after setting `ADMIN_EMAIL` and run `UPDATE users SET role='admin' WHERE lower(email)=lower('<admin email>');` in PostgreSQL. Do not expose this value or database credentials in browser files. Admin-only endpoints provide an Almaty-timezone daily report, customer search, daily order export data, and pending refund requests and demo refund review. Demo ticket records are stored per signed-in user in PostgreSQL but are counted separately from real paid tickets and revenue. The browser only displays the admin panel when the signed-in account's server role is `admin`.
+
+The GitHub Pages configuration in `config.js` currently has an empty `apiBase`. Until a backend host and PostgreSQL database are deployed and configured there, registrations and tickets remain browser-local and the server-backed admin panel is unavailable. Demo card entry does not charge money and must not be counted as a real sale.
