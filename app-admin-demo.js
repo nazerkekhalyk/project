@@ -430,7 +430,7 @@ $('assistant-form').addEventListener('submit',async event=>{
     const scheduleContext=JSON.stringify(scheduleForAssistant);
     const conversationText=[...history.filter(m=>m.role==='user').map(m=>m.content||''),userText].join(' ').toLocaleLowerCase('ru-RU').replace(/ё/g,'е');
     const scheduleQuestion=/сеанс|показ|расписан|кино|афиша|уакыт|уақыт|сағат|сағ|во сколько|когда|начина|с\s+\d{1,2}[:.]/i.test(conversationText);
-    const timeFromMatch=conversationText.match(/(?:с|от|бастап|кейін|после|начиная\s+с)\s*(\d{1,2})[:.](\d{2})|(?:^|\s)(\d{1,2})[:.](\d{2})\s*(?:ден|дан|тен|тан)\s*(?:бастап)?/i);
+    const timeFromMatch=userText.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').match(/(?:с|от|бастап|кейін|после|начиная\s+с)\s*(\d{1,2})[:.](\d{2})|(?:^|\s)(\d{1,2})[:.](\d{2})\s*(?:ден|дан|тен|тан)\s*(?:бастап)?/i);
     const hour=Number(timeFromMatch?.[1]||timeFromMatch?.[3]||0),minute=Number(timeFromMatch?.[2]||timeFromMatch?.[4]||0);
     const threshold=timeFromMatch?hour*60+minute:null;
     const normalizedText=conversationText.replace(/[^\p{L}\p{N}]+/gu,' ').trim();
