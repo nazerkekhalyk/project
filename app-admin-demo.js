@@ -418,17 +418,17 @@ function renderLocalReport(){
   const body=$('modal-body');body.innerHTML='<section class="admin-tools"><p class="local-admin-note">Есеп осы браузерде сақталған аккаунттар мен билеттерден құралады. Төлем алынған жоқ: көрсетілген сома есептік үлгі болып саналады.</p><div class="admin-filters"><label>Күндік есеп күні<input id="local-admin-date" type="date"></label><button class="outline" id="local-admin-refresh">Жаңарту</button></div><div id="local-admin-view"></div></section>';
   const date=$('local-admin-date');date.value=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Almaty'}).format(new Date());
   const collect=()=>{
-    let users=[];const tickets=[];const seen=new Set();
+    let users=[];const tickets=[];const seen=new Set();const owners=new Map();
     try{users=JSON.parse(localStorage.getItem(localAccountsKey)||'[]');if(!Array.isArray(users))users=[];}catch{}
-    const addState=raw=>{try{const state=JSON.parse(raw||'{}');if(!Array.isArray(state.tickets))return;for(const ticket of state.tickets){const id=ticket.code||JSON.stringify([ticket.paidAt,ticket.filmId,ticket.city,ticket.time,ticket.seats]);if(!seen.has(id)){seen.add(id);tickets.push(ticket);}}}catch{}};
+    const addState=(raw,user=null)=>{try{const state=JSON.parse(raw||'{}');if(!Array.isArray(state.tickets))return;for(const ticket of state.tickets){const id=ticket.code||JSON.stringify([ticket.paidAt,ticket.filmId,ticket.city,ticket.time,ticket.seats]);if(!seen.has(id)){seen.add(id);tickets.push(ticket);if(user)owners.set(id,user);}}}catch{}};
     addState(localStorage.getItem(guestStorageKey));
-    for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith('kinobilet.bookings.v3:account:'))addState(localStorage.getItem(key));}
-    for(const user of users)if(user?.id)addState(localStorage.getItem(accountStorageKey(user.id)));
-    return {users,tickets};
+    for(const user of users)if(user?.id)addState(localStorage.getItem(accountStorageKey(user.id)),user);
+    for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith('kinobilet.bookings.v3:account:')){const id=key.slice('kinobilet.bookings.v3:account:'.length);addState(localStorage.getItem(key),users.find(user=>user?.id===id)||null);}}
+    return {users,tickets,owners};
   };
   const timestamp=t=>{const value=Number(t?.paidAt||t?.createdAt||0);return Number.isFinite(value)&&value>0?value:null;};
   function draw(){
-    const {users,tickets}=collect(),day=date.value;
+    const {users,tickets,owners}=collect(),day=date.value;
     const dayTickets=tickets.filter(t=>{const time=timestamp(t);return time&&new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Almaty'}).format(new Date(time))===day;});
     const totalAmount=list=>list.reduce((sum,t)=>sum+Math.max(0,Number(t.total)||0),0);
     const view=$('local-admin-view');view.replaceChildren();
@@ -439,7 +439,7 @@ function renderLocalReport(){
     const thead=document.createElement('thead'),head=document.createElement('tr'),tbody=document.createElement('tbody');
     ['Сатып алынған уақыты','Аккаунт','Фильм','Қала','Кинотеатр','Орын саны','Сома','Күйі'].forEach(label=>{const th=document.createElement('th');th.textContent=label;head.append(th);});thead.append(head);
     const sorted=tickets.slice().sort((a,b)=>(timestamp(b)||0)-(timestamp(a)||0));
-    for(const ticket of sorted){const row=document.createElement('tr');const owner=users.find(user=>accountStorageKey(user.id)===ticket.storageKey)||null;const time=timestamp(ticket);const fields=[time?new Intl.DateTimeFormat('kk-KZ',{dateStyle:'short',timeStyle:'short'}).format(new Date(time)):'Күні белгісіз',owner?.username?'@'+owner.username:'Аккаунт',ticket.filmTitle||ticket.film?.title,ticket.city,ticket.venue,Array.isArray(ticket.seats)?ticket.seats.length:0,money(Math.max(0,Number(ticket.total)||0)),ticket.refundStatus==='refunded'?'Қайтару сұранысы':'Рәсімделді'];for(const value of fields){const td=document.createElement('td');td.textContent=value??'—';row.append(td);}tbody.append(row);}
+    for(const ticket of sorted){const row=document.createElement('tr');const owner=owners.get(ticket.code||JSON.stringify([ticket.paidAt,ticket.filmId,ticket.city,ticket.time,ticket.seats]))||null;const time=timestamp(ticket);const fields=[time?new Intl.DateTimeFormat('kk-KZ',{dateStyle:'short',timeStyle:'short'}).format(new Date(time)):'Күні белгісіз',owner?.username?'@'+owner.username:'Аккаунт',ticket.filmTitle||ticket.film?.title,ticket.city,ticket.venue,Array.isArray(ticket.seats)?ticket.seats.length:0,money(Math.max(0,Number(ticket.total)||0)),ticket.refundStatus==='refunded'?'Қайтару сұранысы':'Рәсімделді'];for(const value of fields){const td=document.createElement('td');td.textContent=value??'—';row.append(td);}tbody.append(row);}
     if(!sorted.length){const row=document.createElement('tr'),td=document.createElement('td');td.colSpan=8;td.textContent='Сақталған билет табылмады. Жаңарту батырмасын басыңыз.';row.append(td);tbody.append(row);}
     table.append(thead,tbody);wrap.append(table);view.append(wrap);
   }
