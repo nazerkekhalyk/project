@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=today-aitmatov-20261208">
   <script defer src="config.js"></script>
-  <script type="module" src="app.js?v=today-aitmatov-20261208-4"></script>
+  <script type="module" src="app.js?v=no-demo-labels-20261209"></script>
 </head>
 <body>
   <a class="skip-link" href="#films">Негізгі мазмұнға өту</a>
@@ -29,15 +29,14 @@
     </section>
     <section id="films" class="schedule" aria-labelledby="film-title">
       <div class="section-title"><div><p class="label">ҚАЗІР ПРОКАТТА · <span id="today-date">БҮГІН</span></p><h2 id="film-title"><span id="city-name">Астана</span> афишасы</h2></div><span class="cinema-chip"><span aria-hidden="true">⌖</span> <span id="cinema-name">Еуразия Cinema7</span></span></div>
-      <p class="schedule-note">Күн бүгінгі күнмен автоматты белгіленеді. Сеанс кестесі мен бронь оқу демосына арналған; нақты уақыт пен бағаны кинотеатрдан тексеріңіз. <span id="schedule-source">Сайт ішіндегі оқу броні</span></p>
+      <p class="schedule-note">Күн бүгінгі күнмен автоматты белгіленеді. Сеанс кестесін, уақыт пен бағаны кинотеатрдан нақтылап алыңыз. <span id="schedule-source">Сеанс кестесі</span></p>
       <div class="filters"><div class="location-tools"><label class="filter-select"><span class="sr-only">Қаланы таңдаңыз</span><select id="city"><option value="astana">Астана</option><option value="almaty">Алматы</option><option value="shymkent">Шымкент</option><option value="kostanay">Қостанай</option></select></label><button class="outline" id="locate-me" type="button">⌖ Орналасқан жерімді анықтау</button></div><p id="location-status" class="location-status" role="status">Қаланы өзіңіз таңдаңыз немесе орналасқан жерді анықтауға рұқсат беріңіз.</p><label class="filter-select"><span class="sr-only">Кинотеатрды таңдаңыз</span><select id="cinema" aria-label="Кинотеатр"></select></label><div id="dates" role="group" aria-label="Афиша күні"></div><label class="filter-select"><span class="sr-only">Фильм жанрын сүзу</span><select id="genre"><option value="">Барлық жанр</option><option>Комедия</option><option>Драма</option><option>Фантастика</option><option>Анимация</option></select></label></div>
       <div class="films" id="film-grid" aria-live="polite"></div>
     </section>
-    <section id="about" class="how-section" aria-labelledby="how-title"><div><p class="label">ҮШ ҚАДАМ</p><h2 id="how-title">Билет алу оңай</h2><p class="muted">Киноға баруды жоспарлау үшін керектің бәрі бір жерде.</p></div><div class="steps"><article><span>01</span><h3>Фильмді таңдаңыз</h3><p>Афишадан жанры мен сеанс уақытын қараңыз.</p></article><article><span>02</span><h3>Орынды белгілеңіз</h3><p>Зал сызбасынан өзіңізге ыңғайлы орындарды таңдаңыз.</p></article><article><span>03</span><h3>Броньды аяқтаңыз</h3><p>Сынақ режімін аяқтаған соң билет коды кабинетте сақталады.</p></article></div></section>
+    <section id="about" class="how-section" aria-labelledby="how-title"><div><p class="label">ҮШ ҚАДАМ</p><h2 id="how-title">Билет алу оңай</h2><p class="muted">Киноға баруды жоспарлау үшін керектің бәрі бір жерде.</p></div><div class="steps"><article><span>01</span><h3>Фильмді таңдаңыз</h3><p>Афишадан жанры мен сеанс уақытын қараңыз.</p></article><article><span>02</span><h3>Орынды белгілеңіз</h3><p>Зал сызбасынан өзіңізге ыңғайлы орындарды таңдаңыз.</p></article><article><span>03</span><h3>Броньды аяқтаңыз</h3><p>Рәсімдеуді аяқтаған соң билет мәліметтері кабинетте сақталады.</p></article></div></section>
 
   </main>
   <footer class="wrap"><a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">K</span> Kino<b>Bilet</b></a><p>Қазақстан киноафишасы · KinoBilet</p><a href="#home">Жоғарыға ↑</a></footer>
-  <aside class="demo-note" role="note"><span aria-hidden="true">ⓘ</span> Оқу демосы: киноафиша тексерілген күні көрсетілген; бронь браузерде сақталады, төлем алынбайды.</aside>
   <dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><h2 id="modal-title"></h2><button id="close" class="outline close-button" aria-label="Терезені жабу">✕</button></div><div id="modal-body"></div></dialog>
 </body>
 </html>
