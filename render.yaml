@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: kinobilet-nazerke
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix backend install
+    startCommand: npm --prefix backend start
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kinobilet-database
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+
+databases:
+  - name: kinobilet-database
+    plan: free
+    databaseName: kinobilet
+    user: kinobilet
