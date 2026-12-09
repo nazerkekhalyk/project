@@ -390,25 +390,48 @@ async function restoreAccount(){
   try{const id=localStorage.getItem(localSessionKey);const accounts=JSON.parse(localStorage.getItem(localAccountsKey)||'[]');const account=accounts.find(item=>item.id===id);sessionUser=account?{id:account.id,username:account.username,email:account.email,name:account.name,local:true}:null;}catch{sessionUser=null;}
   renderAccountButton();
 }
-function siteAssistantAnswer(question){
-  const q=question.toLocaleLowerCase('kk-KZ').replace(/ё/g,'е');
-  const has=(...words)=>words.some(word=>q.includes(word));
-  if(has('возврат','вернуть','қайтар','refund'))return 'Билетті «Менің билеттерім» бөлімінен сеансқа кемінде 1 сағат қалғанда қайтаруға сұраныс жіберуге болады. 1 сағаттан аз қалса немесе билет қолданылған болса, қайтару жабық. Бұл сайттың төлем үлгісінде ақша алынбайды; серверлік нұсқада өтініш тіркеледі, ақша автоматты аударылмайды.';
-  if(has('студент','студенческий'))return '«Студенттік» билетке жеңілдік қолданылады. Оны таңдағанда студенттік куәлікті кинотеатрда көрсету туралы ескерту шығады.';
-  if(has('ерекше жан','мүгед','инвалид','арбамен','♿'))return '«Мүгедектігі бар көрерменге» билет бағасы 50% төмен. Растайтын құжатты кинотеатрда көрсету керек. ♿ белгісі бар орындар арбамен кіретін көрермендерге арналған.';
-  if(has('бала','детский','балалар'))return 'Билет таңдағанда «Балаларға» санатын таңдаңыз. Нақты жас шектеуі фильм карточкасында көрсетіледі.';
-  if(has('төлем','оплат','карта','ақша','kaspi','kaspi'))return 'Төлем қадамында карта үлгісі көрсетіледі. Қазіргі GitHub Pages нұсқасында төлем сервисі қосылмаған: ақша алынбайды, жасалған билет ақпараттық үлгі болады.';
-  if(has('аккаунт','логин','тіркел','регистрац','пароль','құпиясөз','истори','тарих'))return apiBase?'Аккаунтқа тіркеліп кірсеңіз, билеттер сервердегі жеке аккаунтта сақталады. «Менің билеттерім» бөлімінен алдағы сеанстар мен киноға барған тарихты көресіз.':'Аккаунтқа тіркеліп кіріңіз. Бұл нұсқада аккаунт пен билеттер осы браузерде сақталады; «Менің билеттерім» бөлімінен тарихты ашасыз.';
-  if(has('орын','мест','сеансқа','место'))return 'Фильм карточкасындағы сеанс уақытын таңдаңыз, билет санатын белгілеңіз де зал сызбасынан бос орындарды таңдаңыз. Бір аккаунт бір сеансқа ең көбі 5 орын ала алады.';
-  if(has('қала','город','астана','алматы','шымкент','қостанай','костанай','местоположен'))return 'Астана, Алматы, Шымкент және Қостанай қалаларын таңдауға болады. «Орналасқан жерімді анықтау» батырмасы тұрған қалаға жақынын автоматты таңдайды, ол үшін браузердің геолокация рұқсаты қажет.';
-  if(has('фильм','кино','афиша','прокат','сеанс','кесте','расписан','баға','цена','кинотеатр'))return 'Афишадан фильмді, қаланы және кинотеатрды таңдаңыз. Көрсетілген сеанс, уақыт және баға сайттағы ақпарат; кестені кинотеатрдан нақтылап алған дұрыс.';
-  if(has('сайт','kino','кино билет','kinobilet','көмек'))return 'KinoBilet фильм афишасын көруге, қаланы және сеансты таңдауға, орындарды белгілеуге, билетті рәсімдеу үлгісін көрсетуге және билеттер тарихын ашуға арналған.';
-  return 'Мен тек KinoBilet сайтының өзі туралы жауап беремін. Фильмдер, сеанстар, орындар, аккаунт, төлем үлгісі, жеңілдіктер немесе билет қайтару туралы сұраңыз.';
+
+const assistantHistory=[];
+let assistantImageFile=null,assistantImageUrl='';
+function appendAssistantMessage(text,type,imageUrl=''){
+  const messages=$('assistant-messages'),node=document.createElement('p');
+  node.className=type==='question'?'assistant-question':'assistant-reply';
+  if(text)node.append(document.createTextNode(text));
+  if(imageUrl){const image=document.createElement('img');image.src=imageUrl;image.alt='Тіркелген скриншот';node.append(image);}
+  messages.append(node);messages.scrollTop=messages.scrollHeight;
 }
-function appendAssistantMessage(text,type){const messages=$('assistant-messages'),node=document.createElement('p');node.className=type==='question'?'assistant-question':'assistant-reply';node.textContent=text;messages.append(node);messages.scrollTop=messages.scrollHeight;}
+function readAssistantImage(file){
+  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('Суретті оқу мүмкін болмады.'));reader.readAsDataURL(file);});
+}
 $('assistant-launch').onclick=()=>{const panel=$('assistant-panel'),open=panel.hidden;panel.hidden=!open;$('assistant-launch').setAttribute('aria-expanded',String(open));if(open)$('assistant-input').focus();};
 $('assistant-close').onclick=()=>{$('assistant-panel').hidden=true;$('assistant-launch').setAttribute('aria-expanded','false');$('assistant-launch').focus();};
-$('assistant-form').addEventListener('submit',event=>{event.preventDefault();const input=$('assistant-input'),question=input.value.trim();if(!question)return;appendAssistantMessage(question,'question');appendAssistantMessage(siteAssistantAnswer(question),'reply');input.value='';input.focus();});
+$('assistant-image').addEventListener('change',event=>{
+  const file=event.target.files?.[0];assistantImageFile=null;assistantImageUrl='';
+  if(!file){$('assistant-image-preview').hidden=true;return;}
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>2*1024*1024){event.target.value='';$('assistant-image-preview').hidden=true;appendAssistantMessage('Сурет PNG, JPG немесе WEBP форматында және 2 МБ-тан аспауы керек.','reply');return;}
+  assistantImageFile=file;assistantImageUrl=URL.createObjectURL(file);$('assistant-image-thumb').src=assistantImageUrl;$('assistant-image-name').textContent=file.name;$('assistant-image-preview').hidden=false;
+});
+$('assistant-image-remove').onclick=()=>{if(assistantImageUrl)URL.revokeObjectURL(assistantImageUrl);assistantImageFile=null;assistantImageUrl='';$('assistant-image').value='';$('assistant-image-preview').hidden=true;};
+$('assistant-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const input=$('assistant-input'),button=event.currentTarget.querySelector('button[type="submit"]'),question=input.value.trim();
+  if(!question&&!assistantImageFile)return;
+  const shownImage=assistantImageFile?assistantImageUrl:'';
+  appendAssistantMessage(question||'Осы скриншотты түсіндіріп берші.','question',shownImage);
+  input.value='';button.disabled=true;button.textContent='…';
+  const loading=document.createElement('p');loading.className='assistant-reply';loading.textContent='Сұрағыңызды қарап жатырмын…';loading.dataset.loading='true';$('assistant-messages').append(loading);
+  try{
+    if(!apiBase)throw new Error('GitHub Pages нұсқасында ЖИ сервері қосылмаған. Еркін мәтін мен скриншотты талдау үшін backend және OPENAI_API_KEY кілті бапталуы керек.');
+    const image=assistantImageFile?await readAssistantImage(assistantImageFile):undefined;
+    if(assistantImageUrl)URL.revokeObjectURL(assistantImageUrl);
+    assistantImageFile=null;assistantImageUrl='';$('assistant-image').value='';$('assistant-image-preview').hidden=true;
+    const response=await apiRequest('/api/assistant',{method:'POST',body:JSON.stringify({message:question,history:assistantHistory.slice(-8),...(image?{image}:{})})});
+    assistantHistory.push({role:'user',content:question||'Пайдаланушы скриншот жіберді. Скриншотты қарастырып жауап бер.'},{role:'assistant',content:response.answer});
+    if(assistantHistory.length>12)assistantHistory.splice(0,assistantHistory.length-12);
+    loading.remove();appendAssistantMessage(response.answer,'reply');
+  }catch(error){loading.remove();appendAssistantMessage(error.message||'ЖИ жауабы келмеді. Қайта көріңіз.','reply');}
+  finally{button.disabled=false;button.textContent='Жіберу';input.focus();}
+});
 function showLocalAdminLogin(){
   showModal('Әкімші панелі');const body=$('modal-body');
   body.innerHTML='<form id="local-admin-login" class="account-form"><p class="muted">Есеп осы браузерде сақталған билеттерден құралады.</p><label>Логин<input name="login" autocomplete="username" required></label><label>Құпиясөз<input name="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Кіру</button><p id="local-admin-error" class="status" role="alert"></p></form>';
