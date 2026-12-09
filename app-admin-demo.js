@@ -440,10 +440,10 @@ $('assistant-form').addEventListener('submit',async event=>{
       ];
       let response;
       try{
-        response=await fetch('http://127.0.0.1:11434/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'gemma4:e2b',messages,stream:false,options:{temperature:0.3}})});
+        response=await fetch('http://127.0.0.1:11434/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'gemma3:4b',messages,stream:false,options:{temperature:0.3}})});
       }catch{throw new Error('Ollama-ға қосыла алмадым. Mac-та Ollama ашық тұрғанын және Safari-ға жергілікті желіге кіруге рұқсат берілгенін тексеріңіз.');}
       const data=await response.json().catch(()=>null);
-      if(!response.ok)throw new Error(data?.error||'Gemma4 моделі табылмады. Ollama-да gemma4:e2b моделін жүктеңіз.');
+      if(!response.ok)throw new Error(data?.error||'Gemma4 моделі табылмады. Ollama-да gemma3:4b моделін жүктеңіз.');
       answer=data?.message?.content?.trim()||'ЖИ жауап қайтармады. Қайта сұрап көріңіз.';
     }
     assistantHistory.push({role:'user',content:userText},{role:'assistant',content:answer});
