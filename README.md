@@ -8,7 +8,7 @@ GitHub Pages runs a front-end demonstration. Schedule data is a manually assembl
 
 ## API foundation
 
-The `backend/` folder contains a Node.js + PostgreSQL API foundation for real accounts, shared reservations, ticket storage, refund requests and staff QR redemption. See [backend/README.md](backend/README.md) for setup and the integrations that must be supplied before using it with customers.
+The `backend/` folder contains a Node.js + PostgreSQL API for accounts, reservations, tickets, refund requests, and the site assistant. The assistant can answer freely about KinoBilet and analyze screenshots when the API is deployed and `OPENAI_API_KEY` is configured privately in Render. The GitHub Pages preview alone cannot run the AI server. See [backend/README.md](backend/README.md).
 
 ## Repository deployment
 
