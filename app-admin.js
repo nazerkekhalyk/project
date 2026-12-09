@@ -245,7 +245,7 @@ async function finishDemoPayment() {
   try {
     let issued;
     const holdSnapshot=readState().holds.find(h=>h.id===b.holdId);
-    if(apiBase&&sessionUser&&holdSnapshot){await apiRequest('/api/demo-tickets',{method:'POST',body:JSON.stringify({city:b.city,filmId:b.film.id,filmTitle:b.film.title,cinema:b.venue,hall:b.hall||'Зал 1',startsAt:`${holdSnapshot.day}T${holdSnapshot.time}:00+05:00`,seats:holdSnapshot.seats.map(code=>({code,type:holdSnapshot.seatTypes[code]})),totalKzt:holdSnapshot.total})});}
+    if(apiBase&&sessionUser&&holdSnapshot){await apiRequest('/api/demo-tickets',{method:'POST',body:JSON.stringify({city:b.city,filmId:b.film.id,filmTitle:b.film.title,cinema:b.venue,hall:b.hall||'Зал 1',startsAt:`${holdSnapshot.day}T${holdSnapshot.time}:00+05:00`,seats:holdSnapshot.seats.map(code=>({code,type:holdSnapshot.seatTypes[code]})),totalKzt:b.holdTotal??holdSnapshot.total})});}
     await changeState(state=>{
       const hold=state.holds.find(h=>h.id===b.holdId);
       if(!hold||(hold.expiresAt&&hold.expiresAt<=Date.now()))throw new Error('expired');
