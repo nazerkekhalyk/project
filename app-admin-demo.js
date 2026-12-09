@@ -428,13 +428,13 @@ $('assistant-form').addEventListener('submit',async event=>{
     let answer='';
     const scheduleForAssistant={date:fullDateLabel(activeDay),city:cities[activeCity]?.label||activeCity,cinema:activeCity==='astana'?(astanaCinemas.find(c=>c.id===activeCinema)?.name||'Астана кинотеатры'):cities[activeCity]?.cinema,films:selectedFilms().map(f=>({title:f.title,times:f.times,prices:f.prices}))};
     const scheduleContext=JSON.stringify(scheduleForAssistant);
-    const timeFromMatch=userText.match(/(?:с|от|бастап|кейін|после|начиная\\s+с)\\s*(\\d{1,2})[:.](\\d{2})/i);
+    const timeFromMatch=userText.match(/(?:с|от|бастап|кейін|после|начиная\s+с)\s*(\d{1,2})[:.](\d{2})/i);
     const earlierScheduleQuestion=history.some(m=>m.role==='user'&&/сеанс|показ|расписан|кино|афиша|сеанстар|кесте/i.test(m.content||''));
     if(timeFromMatch&&(/сеанс|показ|расписан|кино|афиша|сеанстар|кесте/i.test(userText)||earlierScheduleQuestion)){
       const threshold=Number(timeFromMatch[1])*60+Number(timeFromMatch[2]);
       const fromLabel=String(timeFromMatch[1]).padStart(2,'0')+':'+timeFromMatch[2];
       const matchingShows=selectedFilms().flatMap(f=>f.times.map((time,index)=>({title:f.title,time,price:f.prices?.[index]})).filter(show=>{const [h,m]=show.time.split(':').map(Number);return h*60+m>=threshold;})).sort((a,b)=>a.time.localeCompare(b.time));
-      answer=matchingShows.length?'\\uD83C\\uDFAC '+scheduleForAssistant.city+' · '+scheduleForAssistant.cinema+' · '+scheduleForAssistant.date+'\\n'+matchingShows.map(show=>'• '+show.time+' — '+show.title+(show.price?'; '+show.price.toLocaleString('ru-RU')+' ₸':'' )).join('\\n'):'В выбранном городе и кинотеатре сеансов с '+fromLabel+' и позже нет. Проверьте выбранный кинотеатр или город.';
+      answer=matchingShows.length?'\uD83C\uDFAC '+scheduleForAssistant.city+' · '+scheduleForAssistant.cinema+' · '+scheduleForAssistant.date+'\n'+matchingShows.map(show=>'• '+show.time+' — '+show.title+(show.price?'; '+show.price.toLocaleString('ru-RU')+' ₸':'' )).join('\n'):'В выбранном городе и кинотеатре сеансов с '+fromLabel+' и позже нет. Проверьте выбранный кинотеатр или город.';
     }else if(apiBase){
       const response=await apiRequest('/api/assistant',{method:'POST',body:JSON.stringify({message:question,history,...(imageData?{image:imageData}:{})})});
       answer=response.answer;
