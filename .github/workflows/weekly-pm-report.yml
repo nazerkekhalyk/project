@@ -1,0 +1,79 @@
+name: Weekly PM report
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/weekly_pm_report.py"
+      - ".github/workflows/weekly-pm-report.yml"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Есеп кезеңі, күнмен"
+        required: true
+        default: "30"
+        type: string
+  schedule:
+    - cron: "0 10 * * 5"
+
+permissions:
+  contents: read
+  actions: read
+  issues: read
+
+jobs:
+  weekly-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Жобаны алу
+        uses: actions/checkout@v4
+
+      - name: Ollama және Gemma 3 моделін іске қосу
+        id: ollama
+        continue-on-error: true
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve >/tmp/ollama.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          timeout 600 ollama pull gemma3:4b
+
+      - name: Есеп кезеңін таңдау
+        run: echo "REPORT_DAYS=${{ github.event.inputs.days || '30' }}" >> "$GITHUB_ENV"
+
+      - name: GitHub дерегімен есеп пен ЖИ қолжазбасын жасау
+        if: steps.ollama.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/weekly_pm_report.py \
+            --days "$REPORT_DAYS" \
+            --model gemma3:4b \
+            --output reports/weekly-status.md \
+            --facts-out reports/weekly-facts.json
+
+      - name: ЖИ қолжетімсіз болса, тексерілетін есеп жасау
+        if: steps.ollama.outcome != 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/weekly_pm_report.py \
+            --days "$REPORT_DAYS" \
+            --skip-ai \
+            --output reports/weekly-status.md \
+            --facts-out reports/weekly-facts.json
+
+      - name: Есепті Actions артефактісі ретінде сақтау
+        uses: actions/upload-artifact@v4
+        with:
+          name: kinobilet-weekly-pm-report
+          path: |
+            reports/weekly-status.md
+            reports/weekly-facts.json
+          retention-days: 30
