@@ -240,7 +240,57 @@ def valid_ai_draft(draft: str, facts: dict) -> tuple[bool, str]:
     unexpected = sorted(set(re.findall(r"\d+(?:[.,]\d+)?", draft)) - number_facts(facts))
     if unexpected:
         return False, "деректе жоқ сандар: " + ", ".join(unexpected)
+    if re.search(r"дерек жоқ|ақпарат жоқ|no data|мүмкін|жоғал|жойыл|lost|missing", draft, re.IGNORECASE):
+        return False, "ЖИ деректе расталмаған болжам немесе бос дерек тіркесін қосты"
+    def section(text: str, heading: str, next_heading: str) -> str:
+        start = text.find(heading) + len(heading)
+        end = text.find(next_heading, start)
+        return text[start:end if end >= 0 else None]
+    completed = section(draft, headings[0], headings[1])
+    in_progress = section(draft, headings[1], headings[2])
+    problems = section(draft, headings[2], headings[3])
+    if facts["commits"]["count"] and str(facts["commits"]["count"]) not in completed:
+        return False, "ЖИ есептелген коммит санын қорытындыға қоспады"
+    if str(facts["deployments"]["successful"]) not in completed:
+        return False, "ЖИ сәтті жариялау санын қорытындыға қоспады"
+    if str(facts["open_issues"]["count"]) not in in_progress or "issue" not in in_progress.lower():
+        return False, "ЖИ GitHub Issues-тағы нақты ашық тапсырмалар санын көрсетпеді"
+    if (str(facts["deployments"]["failed"]) not in problems
+            or str(facts["deployments"]["cancelled_or_skipped"]) not in problems):
+        return False, "ЖИ сәтсіз және тоқтатылған жариялауларды ажыратпады"
     return True, ""
+
+
+def write_ai_evidence(path: Path, draft: str, result: str, facts: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = [
+        "# Жоба менеджерінің ЖИ қолжазбасын тексеру",
+        "",
+        "Бұл мәтін автоматты түрде жасалған ұсыныс. Соңғы есептің орнына қолданылмайды; менеджер дереккөзбен тексереді.",
+        "",
+        f"Тексеру нәтижесі: {result}",
+        f"Нақты бақылау: {facts['commits']['count']} коммит, {facts['deployments']['successful']} сәтті жариялау, {facts['deployments']['failed']} сәтсіз және {facts['deployments']['cancelled_or_skipped']} тоқтатылған іске қосу.",
+        "",
+        "## ЖИ ұсынған мәтін",
+        "",
+        draft.strip() or "ЖИ мәтін шығармады.",
+        "",
+        "Жіберу туралы шешім: Жоба менеджерінің тексеруі талап етіледі.",
+    ]
+    path.write_text("\n".join(text) + "\n", encoding="utf-8")
+
+
+def write_verification_log(path: Path, facts: dict, result: str, detail: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as file:
+        import csv
+        writer = csv.writer(file)
+        writer.writerow(("Тексеру", "Нақты мән", "Нәтиже", "Әрекет"))
+        writer.writerow(("Коммиттер", facts["commits"]["count"], "GitHub API-ден есептелді", "Мәтінмен салыстырылды"))
+        writer.writerow(("Сәтті жариялау", facts["deployments"]["successful"], "GitHub Actions қорытындысы", "Мәтінмен салыстырылды"))
+        writer.writerow(("Сәтсіз жариялау", facts["deployments"]["failed"], "GitHub Actions қорытындысы", "CFR бөлгішіне енгізілді"))
+        writer.writerow(("Тоқтатылған іске қосу", facts["deployments"]["cancelled_or_skipped"], "Сәтсіздіктен бөлек есептелді", "CFR бөлгішінен шығарылды"))
+        writer.writerow(("ЖИ қолжазбасы", result, detail, "Қорытынды есепке жібермес бұрын адам тексереді"))
 
 
 def main() -> int:
@@ -249,6 +299,8 @@ def main() -> int:
     parser.add_argument("--model", default="gemma3:4b", help="Жергілікті Ollama моделі")
     parser.add_argument("--output", type=Path, default=Path("reports/weekly-status.md"))
     parser.add_argument("--facts-out", type=Path, default=Path("reports/weekly-facts.json"))
+    parser.add_argument("--ai-draft-out", type=Path, default=Path("reports/weekly-ai-draft-review.md"))
+    parser.add_argument("--verification-log", type=Path, default=Path("reports/verification-log.csv"))
     parser.add_argument("--skip-ai", action="store_true", help="Тек тексерілетін есеп шығару")
     args = parser.parse_args()
     if not 7 <= args.days <= 90:
@@ -261,9 +313,12 @@ def main() -> int:
 
     report = deterministic_report(facts)
     result = "Көрсеткіштер автоматты есептелді; deterministic draft қолданылды"
+    ai_draft = ""
+    detail = "Қорытынды есеп нақты GitHub мәндерінен жиналды."
     if not args.skip_ai:
         try:
             generated = ask_ollama(prompt_for(facts), args.model, 300)
+            ai_draft = generated
             valid, reason = valid_ai_draft(generated, facts)
             if valid:
                 report = generated.rstrip() + "\n\n" + "\n".join([
@@ -279,21 +334,26 @@ def main() -> int:
             if valid:
                 result = "Ollama ЖИ қолжазбасы тексерілді; адам тексеруі міндетті"
             else:
-                result = "ЖИ жауабы шектеуден өтті: " + reason + "; тексерілетін есеп алынды"
+                report = deterministic_report(facts)
+                result = "ЖИ мәтіні тексеруден өтпеді; тек нақты мәндерден құралған есеп қабылданды"
+                detail = reason
         except (HTTPError, URLError, TimeoutError, OSError, ValueError) as exc:
             result = f"Ollama орындалмады ({exc.__class__.__name__}); тексерілетін есеп алынды"
+            detail = str(exc)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.facts_out.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(report, encoding="utf-8")
     args.facts_out.write_text(json.dumps(facts, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_ai_evidence(args.ai_draft_out, ai_draft, result, facts)
+    write_verification_log(args.verification_log, facts, result, detail)
     summary = f"## KinoBilet PM есеп\n\nНәтиже: {result}\n\n{report}"
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
         with open(summary_path, "a", encoding="utf-8") as file:
             file.write(summary)
     print(summary)
-    print(f"Есеп: {args.output}; метрикалар: {args.facts_out}")
+    print(f"Есеп: {args.output}; метрикалар: {args.facts_out}; ЖИ тексеру журналы: {args.verification_log}")
     return 0
 
 
