@@ -76,4 +76,6 @@ jobs:
           path: |
             reports/weekly-status.md
             reports/weekly-facts.json
+            reports/weekly-ai-draft-review.md
+            reports/verification-log.csv
           retention-days: 30
